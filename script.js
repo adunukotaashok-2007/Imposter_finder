@@ -690,18 +690,27 @@ function rollText(el, pool, finalText, done) {
   step();
 }
 
+/* ---- Phase: roll (safe public roll — never shows the real secret) ---- */
 function renderRoll() {
   const c = CATEGORIES[G.secret.category];
+  const diffLabel = DIFF_BY_ID[G.cfg.difficulty].label;
+
+  // Decoys ONLY — the real secret is excluded so it can never flash or appear publicly
+  let decoys = allNames(G.secret.category).filter((n) => n !== G.secret.name);
+  if (!decoys.length) decoys = ['???', '🎲', '🔒'];
+
   stage(`
     <div class="panel center pop roll-box">
       <span class="big-emoji">🎲</span>
       <p class="kicker">Random secret generator</p>
-      <h2>Rolling the secret person…</h2>
+      <h2>Selecting the secret person…</h2>
       <div id="roll-name" class="roll-name">???</div>
-      <p class="muted">${c.icon} ${c.name} · ${DIFF_BY_ID[G.cfg.difficulty].label} tier</p>
+      <p class="muted">${c.icon} ${c.name} · ${diffLabel} tier</p>
+      <p class="muted small" style="margin-top:10px">The secret stays hidden until each player's private reveal.</p>
     </div>`);
+
   const g = G;
-  rollText($('#roll-name'), allNames(G.secret.category), G.secret.name, () => {
+  rollText($('#roll-name'), decoys, '🔒 SECRET LOCKED', () => {
     if (G !== g) return;
     Sound.play('reveal');
     setTimeout(() => {
@@ -713,6 +722,7 @@ function renderRoll() {
   });
 }
 
+/* ---- Phase: private reveal (one player at a time) ---- */
 function roleHTML(p) {
   const c = CATEGORIES[G.secret.category];
   const diff = G.cfg.difficulty;
@@ -806,6 +816,7 @@ function renderReveal() {
   card.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
+/* ---- Phase: clue round ---- */
 function renderClue() {
   const order = G.clueOrder;
   if (G.clueIdx >= order.length) {
@@ -858,6 +869,7 @@ function spotlightClue() {
   });
 }
 
+/* ---- Phase: discussion + countdown ---- */
 function renderDiscussion() {
   const cfg = G.cfg;
   const timerOn = cfg.timer > 0;
@@ -924,6 +936,7 @@ function startCountdown() {
   if (!timerId) timerId = setInterval(tick, 250);
 }
 
+/* ---- Phase: secret voting ---- */
 function startVoting(tied) {
   clearTimer();
   G.phase = 'vote';
@@ -984,6 +997,7 @@ function renderVote() {
     </div>`);
 }
 
+/* ---- Phase: tally + tie handling ---- */
 function renderTally() {
   const counts = {};
   G.roster.filter((p) => p.alive).forEach((p) => {
@@ -1030,6 +1044,7 @@ function renderTally() {
     </div>`);
 }
 
+/* ---- Verdict: resolve a vote ---- */
 function resolveVote(targetId) {
   const target = G.roster[targetId];
   Object.entries(G.ballots).forEach(([vid, tid]) => {
@@ -1080,6 +1095,7 @@ function renderInnocent() {
     </div>`);
 }
 
+/* ---- Final chance: the ejected imposter guesses the secret person ---- */
 function renderGuess() {
   const t = G.roster[G.lastEjected];
   const c = CATEGORIES[G.secret.category];
@@ -1137,6 +1153,7 @@ function renderGuessResult() {
     </div>`);
 }
 
+/* ---- After every verdict: check win conditions or start next round ---- */
 function afterVerdict() {
   const impAlive = G.roster.filter((p) => p.alive && p.role === 'imposter').length;
   const crewAlive = G.roster.filter((p) => p.alive && p.role === 'crew').length;
@@ -1160,6 +1177,7 @@ function nextRound() {
   renderGame();
 }
 
+/* ---- Game end: scoring, persistence, winner screen ---- */
 function endGame(winner, reason) {
   clearTimer();
   G.phase = 'end';
@@ -1339,7 +1357,7 @@ function drawConfetti() {
 }
 
 /* ---------------------------------------------------------------------
-   ACTIONS
+   ACTIONS (all data-action buttons)
    --------------------------------------------------------------------- */
 const actions = {
   'toggle-sound': toggleSound,
@@ -1421,7 +1439,7 @@ const actions = {
 };
 
 /* ---------------------------------------------------------------------
-   GLOBAL EVENTS
+   GLOBAL EVENTS (event delegation — works after re-renders)
    --------------------------------------------------------------------- */
 function onClick(e) {
   const t = e.target;
