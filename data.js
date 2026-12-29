@@ -1,6 +1,9 @@
 /* =====================================================================
-   IMPOSTER ARENA — DATABASE (offline + online)
+   IMPOSTER ARENA — DATABASE (offline + online + custom words)
    ===================================================================== */
+
+export const CUSTOM_CATEGORY_ID = 'custom';
+export const MAX_CUSTOM_WORDS = 100;
 
 export const DIFFICULTIES = [
   { id: 'easy', label: 'Easy', desc: 'Super famous names everyone knows.' },
@@ -164,14 +167,11 @@ export const GAME_MODES = [
   { id: 'naruto', name: 'Naruto Only', icon: '🍥', desc: 'Only ninjas from the Naruto universe.', categories: 'fixed', fixed: 'naruto' },
   { id: 'cricket', name: 'Cricket Only', icon: '🏏', desc: 'Only cricket legends from around the world.', categories: 'fixed', fixed: 'cricket' },
   { id: 'tollywood', name: 'Tollywood Only', icon: '🎬', desc: 'Only stars and directors of Telugu cinema.', categories: 'fixed', fixed: 'tollywood' },
+  { id: 'custom', name: 'Custom Words', icon: '✍️', desc: 'Use your own list (up to 100 words).', categories: 'fixed', fixed: 'custom', custom: true },
   { id: 'expert', name: 'Expert Mode', icon: '🧠', desc: 'Obscure names, look-alike pairs, zero imposter hints.', difficulty: 'expert', hints: false, categories: 'pick' },
-  { id: 'custom', name: 'Custom Mode', icon: '🛠️', desc: 'Mix categories, imposters, timer and hints your way.', categories: 'multi' },
   { id: 'reverse', name: 'Reverse Imposter', icon: '🔄', desc: 'Only the insider knows the secret. Crew only know the category!', reverse: true, categories: 'pick' },
 ];
 
-/* =====================================================================
-   SIMPLE DATABASE FOR ONLINE MODE (from imposter_arena)
-   ===================================================================== */
 export const GAME_DATABASE = {
   naruto: {
     easy: ["Naruto Uzumaki","Sasuke Uchiha","Sakura Haruno","Kakashi Hatake","Hinata Hyuga","Gaara","Itachi Uchiha","Jiraiya","Tsunade","Orochimaru","Rock Lee","Might Guy","Shikamaru Nara","Neji Hyuga","Boruto Uzumaki","Sarada Uchiha"],
