@@ -1,8 +1,5 @@
 /* =====================================================================
    IMPOSTER ARENA — STYLES
-   Neon purple · electric blue · orange · gold on deep black.
-   Category themes: Naruto (orange/black) · Cricket (green/blue)
-                    Tollywood (gold/red)
    ===================================================================== */
 
 :root {
@@ -23,7 +20,6 @@
   --body-font: 'Poppins', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
-/* ---- Category themes ---- */
 [data-theme="naruto"], .theme-naruto {
   --accent: #ff7a1a;
   --accent2: #ffb347;
@@ -43,7 +39,6 @@
   --gold: #fde68a;
 }
 
-/* ---- Base ---- */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 html { -webkit-text-size-adjust: 100%; }
@@ -81,7 +76,6 @@ b { font-weight: 700; }
 .small { font-size: 0.8rem; }
 .center { text-align: center; }
 
-/* ---- Animated background ---- */
 .bg {
   position: fixed;
   inset: 0;
@@ -126,7 +120,6 @@ b { font-weight: 700; }
   background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(255, 255, 255, 0.015) 3px 4px);
 }
 
-/* ---- Loader ---- */
 .loader {
   position: fixed;
   inset: 0;
@@ -169,7 +162,6 @@ b { font-weight: 700; }
 }
 .loader-pct { color: var(--muted); font-size: 0.85rem; letter-spacing: 0.08em; }
 
-/* ---- Top bar ---- */
 .topbar {
   position: sticky;
   top: 0;
@@ -230,7 +222,6 @@ b { font-weight: 700; }
 }
 .sound-btn:hover { transform: scale(1.08); box-shadow: 0 0 16px var(--accent); }
 
-/* ---- Layout ---- */
 .app {
   position: relative;
   z-index: 1;
@@ -244,7 +235,6 @@ b { font-weight: 700; }
 @keyframes pop { from { opacity: 0; transform: scale(0.9) translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes glowPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
 
-/* ---- Glass cards ---- */
 .glass {
   background: var(--glass);
   border: 1px solid var(--glass-border);
@@ -276,7 +266,6 @@ b { font-weight: 700; }
 }
 .sub-title { font-size: 0.95rem; margin: 22px 0 12px; color: var(--gold); }
 
-/* ---- Buttons ---- */
 .btn {
   position: relative;
   display: inline-flex;
@@ -335,7 +324,6 @@ b { font-weight: 700; }
 }
 .icon-btn.danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.25); border-color: var(--danger); }
 
-/* ---- Hero ---- */
 .hero { text-align: center; padding: clamp(36px, 7vw, 80px) 0 28px; }
 .kicker {
   font-size: 0.8rem;
@@ -371,7 +359,6 @@ b { font-weight: 700; }
 .section-title { text-align: center; margin: 40px 0 22px; font-size: 1.1rem; }
 .section-title span { padding-bottom: 8px; border-bottom: 2px solid var(--accent); }
 
-/* ---- Category cards ---- */
 .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .cat-card {
   position: relative;
@@ -410,7 +397,6 @@ b { font-weight: 700; }
 .cat-card.theme-cricket { background: linear-gradient(160deg, rgba(34, 197, 94, 0.18), rgba(4, 12, 20, 0.7) 70%); }
 .cat-card.theme-tollywood { background: linear-gradient(160deg, rgba(251, 191, 36, 0.2), rgba(120, 10, 10, 0.45) 75%); }
 
-/* ---- Stats / leaderboard ---- */
 .two-col { display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; margin-top: 26px; }
 .leader-table, .score-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .leader-table th, .score-table th { text-align: left; color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 8px 6px; border-bottom: 1px solid var(--glass-border); }
@@ -448,7 +434,6 @@ b { font-weight: 700; }
 .hist-item.imp { border-color: var(--danger); }
 .hist-item small { color: var(--muted); display: block; margin-top: 3px; }
 
-/* ---- Setup ---- */
 .setup-head { text-align: center; padding: 30px 0 10px; }
 .page-title { font-size: clamp(1.7rem, 5vw, 2.6rem); font-weight: 900; }
 .small-title { font-size: 1.4rem; }
@@ -565,7 +550,6 @@ b { font-weight: 700; }
 @keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .setup-footer .btn-row { margin-top: 0; }
 
-/* ---- Game HUD ---- */
 .hud {
   display: flex;
   flex-wrap: wrap;
@@ -689,7 +673,6 @@ b { font-weight: 700; }
 .hint-box.muted { background: rgba(255, 255, 255, 0.04); border-color: var(--glass-border); }
 .role-card .back p { font-size: 0.9rem; }
 
-/* Timer ring */
 .timer-ring {
   --p: 100;
   width: clamp(180px, 50vw, 230px);
@@ -814,7 +797,6 @@ b { font-weight: 700; }
 .score-table td:first-child { font-weight: 600; }
 .sticky-actions { position: sticky; bottom: 14px; z-index: 5; padding: 12px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(14px); border: 1px solid var(--glass-border); }
 
-/* ---- Modal ---- */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -856,7 +838,6 @@ b { font-weight: 700; }
 .modal-card .btn { margin-top: 18px; width: 100%; }
 .modal-card .muted { font-size: 0.9rem; line-height: 1.5; }
 
-/* ---- Toast ---- */
 .toast {
   position: fixed;
   left: 50%;
@@ -877,7 +858,6 @@ b { font-weight: 700; }
 }
 .toast.show { transform: translate(-50%, 0); }
 
-/* ---- Confetti canvas ---- */
 #confetti {
   position: fixed;
   inset: 0;
@@ -887,7 +867,6 @@ b { font-weight: 700; }
   z-index: 250;
 }
 
-/* ---- Responsive ---- */
 @media (max-width: 1000px) {
   .cat-grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .cat-card { padding: 20px 16px; }
