@@ -690,12 +690,12 @@ function rollText(el, pool, finalText, done) {
   step();
 }
 
-/* ---- Phase: roll (safe public roll — never shows the real secret) ---- */
+/* ---- Phase: roll (SAFE — never flashes or reveals the real secret) ---- */
 function renderRoll() {
   const c = CATEGORIES[G.secret.category];
   const diffLabel = DIFF_BY_ID[G.cfg.difficulty].label;
 
-  // Decoys ONLY — the real secret is excluded so it can never flash or appear publicly
+  // Strictly exclude the real secret from decoys so it can NEVER appear on screen
   let decoys = allNames(G.secret.category).filter((n) => n !== G.secret.name);
   if (!decoys.length) decoys = ['???', '🎲', '🔒'];
 
