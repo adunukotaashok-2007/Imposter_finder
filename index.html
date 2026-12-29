@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="IMPOSTER ARENA — Trust nobody. Find the imposter! A free, no-login party game featuring Naruto, Cricket and Tollywood." />
+    <meta name="theme-color" content="#07040f" />
+    <title>Imposter Arena · Trust Nobody. Find the Imposter!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body data-theme="default">
+
+    <!-- ============ ANIMATED BACKGROUND ============ -->
+    <div class="bg" aria-hidden="true">
+      <div class="bg-grid"></div>
+      <div class="bg-orb o1"></div>
+      <div class="bg-orb o2"></div>
+      <div class="bg-orb o3"></div>
+      <div class="bg-orb o4"></div>
+      <div class="bg-scan"></div>
+    </div>
+
+    <!-- ============ LOADING SCREEN ============ -->
+    <div id="loader" class="loader">
+      <div class="loader-logo">
+        <span class="loader-eye">👁</span>
+        <h1>IMPOSTER <span>ARENA</span></h1>
+        <p>TRUST NOBODY. FIND THE IMPOSTER!</p>
+      </div>
+      <div class="loader-track"><div id="loader-bar" class="loader-bar"></div></div>
+      <div class="loader-pct"><span id="loader-pct">0%</span> · Loading arena…</div>
+    </div>
+
+    <!-- ============ TOP BAR ============ -->
+    <header class="topbar">
+      <button class="brand" data-go="home" aria-label="Go to homepage">
+        <span class="logo">IA</span>
+        <span class="brand-text">
+          <b>IMPOSTER ARENA</b>
+          <small>Trust nobody. Find the imposter!</small>
+        </span>
+      </button>
+      <nav class="nav">
+        <button class="nav-btn" data-go="home" data-nav="home"><span>🏠</span> Home</button>
+        <button class="nav-btn" data-go="setup" data-nav="setup"><span>🎮</span> Play</button>
+        <button class="nav-btn" data-action="open-howto"><span>📖</span> How to Play</button>
+      </nav>
+      <button id="btn-sound" class="sound-btn" data-action="toggle-sound" title="Sound on/off" aria-label="Toggle sound">🔊</button>
+    </header>
+
+    <main class="app">
+
+      <!-- ============ HOME ============ -->
+      <section class="screen" data-screen="home" id="screen-home">
+        <section class="hero">
+          <p class="kicker">🥷 Naruto · 🏏 Cricket · 🎬 Tollywood</p>
+          <h1 class="title"><span>IMPOSTER</span> <span class="accent">ARENA</span></h1>
+          <p class="tagline">TRUST NOBODY. FIND THE IMPOSTER!</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-xl glow" data-go="setup">▶ Play Now</button>
+            <button class="btn btn-ghost btn-xl" data-action="open-howto">📖 How to Play</button>
+          </div>
+          <p id="hero-meta" class="hero-meta"></p>
+        </section>
+
+        <h2 class="section-title"><span>Choose your arena</span></h2>
+        <div id="category-cards" class="cat-grid"></div>
+
+        <section class="two-col">
+          <div class="glass card">
+            <div class="card-head">
+              <h2>🏆 Leaderboard</h2>
+              <button class="btn btn-danger small" data-action="reset-scores">Reset Scores</button>
+            </div>
+            <div id="leaderboard"></div>
+          </div>
+          <div class="glass card">
+            <div class="card-head"><h2>📊 Game Statistics</h2></div>
+            <div id="stats-grid" class="stats-grid"></div>
+            <h3 class="sub-title">🕘 Game History</h3>
+            <div id="history" class="history"></div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============ SETUP ============ -->
+      <section class="screen" data-screen="setup" id="screen-setup">
+        <div class="setup-head">
+          <p class="kicker">Step 1 → 2 · Setup</p>
+          <h1 class="page-title">Prepare the <span class="accent">Arena</span></h1>
+          <p class="muted">Add 3–15 players, choose a mode and let the chaos begin.</p>
+        </div>
+
+        <div class="setup-grid">
+          <div class="glass card">
+            <div class="card-head">
+              <h2>👥 Players <span id="player-count" class="badge">0/15</span></h2>
+            </div>
+            <div id="player-list" class="player-list"></div>
+            <div class="btn-row">
+              <button class="btn btn-ghost small" data-action="add-player">＋ Add player</button>
+              <button class="btn btn-ghost small" data-action="shuffle-names">🔀 Shuffle names</button>
+            </div>
+            <p class="hint-text">Turn order is randomised automatically every game. Names must be unique.</p>
+          </div>
+
+          <div class="glass card">
+            <div class="card-head"><h2>🎮 Game Mode</h2></div>
+            <div id="mode-grid" class="mode-grid"></div>
+          </div>
+
+          <div class="glass card">
+            <div class="card-head"><h2>🗂️ Category</h2></div>
+            <div id="cat-section"></div>
+          </div>
+
+          <div class="glass card">
+            <div class="card-head"><h2>🎚️ Difficulty</h2></div>
+            <div id="diff-section"></div>
+          </div>
+
+          <div class="glass card">
+            <div class="card-head"><h2>🕵️ Imposters</h2></div>
+            <div id="imp-section"></div>
+          </div>
+
+          <div class="glass card">
+            <div class="card-head"><h2>⏱️ Discussion Timer</h2></div>
+            <div id="timer-section"></div>
+            <div class="card-head sep"><h2>💡 Hints</h2></div>
+            <div id="hints-section"></div>
+          </div>
+        </div>
+
+        <div class="setup-footer glass">
+          <div id="setup-status" class="setup-status good"></div>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="open-howto">📖 Rules</button>
+            <button class="btn btn-primary btn-xl glow" data-action="start-setup">🚀 Start Game</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ GAME ============ -->
+      <section class="screen" data-screen="game" id="screen-game">
+        <div id="hud" class="hud"></div>
+        <div id="game-stage" class="game-stage"></div>
+      </section>
+
+    </main>
+
+    <!-- ============ HOW TO PLAY MODAL ============ -->
+    <div id="modal-howto" class="modal-backdrop" data-backdrop="howto">
+      <div class="modal-card glass">
+        <button class="modal-close" data-action="close-howto" aria-label="Close">✕</button>
+        <h2 class="page-title small-title">How to <span class="accent">Play</span></h2>
+        <ol class="steps">
+          <li><b>Add players.</b> 3 to 15 unique names. Choose a mode, category, difficulty and imposter count.</li>
+          <li><b>Private reveal.</b> Pass the phone. Each player holds the card to peek at their role, then hides it. Crew get the secret person's name. Imposters get only a hint.</li>
+          <li><b>Clue round.</b> Each player gives ONE clue about the secret person without saying the name.</li>
+          <li><b>Discussion.</b> Argue, bluff and accuse before the timer runs out.</li>
+          <li><b>Secret vote.</b> Everyone votes privately. Ties trigger a revote, then the arena decides.</li>
+          <li><b>Verdict.</b> If an imposter is caught, they get one final chance to guess the secret person.</li>
+        </ol>
+        <h3 class="sub-title">🏅 Scoring</h3>
+        <ul class="score-list">
+          <li><span>Correct vote (crew)</span><b>+100</b></li>
+          <li><span>Crew team victory bonus</span><b>+50</b></li>
+          <li><span>Imposter escapes detection</span><b>+150</b></li>
+          <li><span>Imposter correct final guess</span><b>+100</b></li>
+        </ul>
+        <h3 class="sub-title">🎭 Reverse Imposter</h3>
+        <p class="muted">Only the insider knows the secret person. Crew only know the category, so they must spot who is bluffing.</p>
+        <button class="btn btn-primary" data-action="close-howto">Got it, let's play!</button>
+      </div>
+    </div>
+
+    <!-- ============ FX ============ -->
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./script.js"></script>
+  </body>
+</html>
