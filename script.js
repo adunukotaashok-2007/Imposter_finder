@@ -1,11 +1,14 @@
 /* =====================================================================
    IMPOSTER ARENA — GAME ENGINE & UI
-   Offline 1-phone mode + Online multi-phone mode (PeerJS WebRTC)
+   Offline 1-phone + Online multi-phone (PeerJS) + Custom Words
    ===================================================================== */
-import { CATEGORIES, DIFFICULTIES, GAME_MODES, GAME_DATABASE } from './data.js';
+import {
+  CATEGORIES, DIFFICULTIES, GAME_MODES, GAME_DATABASE,
+  CUSTOM_CATEGORY_ID, MAX_CUSTOM_WORDS,
+} from './data.js';
 
 /* =====================================================================
-   PART 1 — SHARED CONSTANTS & HELPERS
+   SHARED CONSTANTS & HELPERS
    ===================================================================== */
 const MIN_PLAYERS = 3;
 const MAX_PLAYERS = 15;
@@ -19,7 +22,14 @@ const TIMERS = [
   { v: 300, l: '5 min' },
 ];
 const POINTS = { correctVote: 100, crewWin: 50, escape: 150, finalGuess: 100 };
-const KEYS = { settings: 'ia.settings', board: 'ia.board', stats: 'ia.stats', history: 'ia.history', recent: 'ia.recent' };
+const KEYS = {
+  settings: 'ia.settings',
+  board: 'ia.board',
+  stats: 'ia.stats',
+  history: 'ia.history',
+  recent: 'ia.recent',
+  customWords: 'ia.customWords',
+};
 const CAT_IDS = Object.keys(CATEGORIES);
 const CAT_CHIPS = [...CAT_IDS, 'random'];
 const MODE_BY_ID = Object.fromEntries(GAME_MODES.map((m) => [m.id, m]));
@@ -44,13 +54,14 @@ const norm = (s) =>
 const fmtTime = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const allNames = (catId) => {
+  if (catId === CUSTOM_CATEGORY_ID) return [...customWords];
   const t = CATEGORIES[catId].tiers;
   return [...t.easy, ...t.medium, ...t.hard, ...t.expert];
 };
 const maxImposters = (n) => Math.min(MAX_IMPOSTERS, Math.floor((n - 1) / 2));
 
 /* =====================================================================
-   PART 2 — STORAGE, SOUND, TOAST, NAV, LOADER (shared)
+   STORAGE, SOUND, TOAST, NAV
    ===================================================================== */
 const store = {
   read(key, fallback) {
@@ -61,6 +72,32 @@ const store = {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
   },
 };
+
+/* Custom words list (shared) */
+let customWords = store.read(KEYS.customWords, []);
+if (!Array.isArray(customWords)) customWords = [];
+customWords = customWords
+  .map((w) => String(w || '').trim())
+  .filter(Boolean)
+  .slice(0, MAX_CUSTOM_WORDS);
+const saveCustomWords = () => store.write(KEYS.customWords, customWords);
+
+function parseCustomWords(text) {
+  const parts = String(text || '').split(/[\n,;]+/g);
+  const seen = new Set();
+  const out = [];
+  for (const raw of parts) {
+    const w = raw.trim().replace(/\s+/g, ' ');
+    if (!w) continue;
+    const key = w.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(w.slice(0, 40));
+    if (out.length >= MAX_CUSTOM_WORDS) break;
+  }
+  return out;
+}
+
 const DEFAULTS = {
   names: [...DEFAULT_NAMES], mode: 'classic', category: 'naruto', multi: [...CAT_IDS],
   difficulty: 'medium', imposters: 1, timer: 120, hints: true, sound: true,
@@ -181,11 +218,11 @@ function runLoader() {
 }
 
 /* =====================================================================
-   PART 3 — HOME
+   HOME
    ===================================================================== */
 function renderHome() {
-  const total = CAT_IDS.reduce((s, id) => s + allNames(id).length, 0);
-  $('#hero-meta').textContent = `${total} names · 3 arenas · ${GAME_MODES.length} game modes · 100% free`;
+  const total = CAT_IDS.reduce((s, id) => s + allNames(id).length, 0) + customWords.length;
+  $('#hero-meta').textContent = `${total} names · 3 arenas + custom · ${GAME_MODES.length} modes · 100% free`;
   $('#category-cards').innerHTML = CAT_IDS.map((id) => {
     const c = CATEGORIES[id];
     return `
@@ -253,9 +290,52 @@ function resetScores() {
 }
 
 /* =====================================================================
-   PART 4 — OFFLINE 1-PHONE ENGINE
+   CUSTOM WORDS (UI wiring shared by 1-Phone + Online)
    ===================================================================== */
-function renderSetup() { refreshSetup(); }
+function renderCustomWordsUI() {
+  const i1 = $('#custom-words-input');
+  const c1 = $('#custom-count');
+  if (i1 && document.activeElement !== i1) i1.value = customWords.join('\n');
+  if (c1) c1.textContent = `${customWords.length}/${MAX_CUSTOM_WORDS}`;
+
+  const i2 = $('#online-custom-words');
+  const c2 = $('#online-custom-count');
+  if (i2 && document.activeElement !== i2) i2.value = customWords.join('\n');
+  if (c2) c2.textContent = `${customWords.length}/${MAX_CUSTOM_WORDS}`;
+}
+
+function saveCustomFromInput(inputSel) {
+  const el = $(inputSel);
+  if (!el) return;
+  const parsed = parseCustomWords(el.value);
+  customWords = parsed;
+  saveCustomWords();
+  renderCustomWordsUI();
+  toast(`💾 Saved ${customWords.length} custom word${customWords.length === 1 ? '' : 's'}`);
+  if (typeof renderOptions === 'function' && $('#screen-setup').classList.contains('active')) {
+    renderOptions();
+  }
+  if (typeof renderOnlineSettings === 'function' && O && O.isHost) renderOnlineSettings();
+}
+
+function clearCustomWords() {
+  customWords = [];
+  saveCustomWords();
+  renderCustomWordsUI();
+  toast('🧹 Custom words cleared');
+  if (typeof renderOptions === 'function' && $('#screen-setup').classList.contains('active')) {
+    renderOptions();
+  }
+  if (typeof renderOnlineSettings === 'function' && O && O.isHost) renderOnlineSettings();
+}
+
+/* =====================================================================
+   1-PHONE OFFLINE — SETUP
+   ===================================================================== */
+function renderSetup() {
+  refreshSetup();
+  renderCustomWordsUI();
+}
 function refreshSetup() { renderPlayers(); renderOptions(); }
 function renderPlayers() {
   const names = settings.names;
@@ -281,17 +361,25 @@ function renderOptions() {
 
   const catBox = $('#cat-section');
   if (mode.categories === 'fixed') {
-    const c = CATEGORIES[mode.fixed];
-    catBox.innerHTML = `<div class="lock-note">🔒 Locked to ${c.icon} ${c.name} by this mode</div>`;
+    if (mode.fixed === CUSTOM_CATEGORY_ID) {
+      catBox.innerHTML = `<div class="lock-note">✍️ Using your custom list — <b>${customWords.length}</b> word${customWords.length === 1 ? '' : 's'}${customWords.length ? '' : ' (add some below!)'}</div>`;
+    } else {
+      const c = CATEGORIES[mode.fixed];
+      catBox.innerHTML = `<div class="lock-note">🔒 Locked to ${c.icon} ${c.name} by this mode</div>`;
+    }
   } else if (mode.categories === 'random') {
     catBox.innerHTML = `<div class="lock-note">🎲 A random arena is rolled for every game</div>`;
   } else {
     const multi = mode.categories === 'multi';
-    const ids = multi ? CAT_IDS : CAT_CHIPS;
+    const ids = multi ? [...CAT_IDS, CUSTOM_CATEGORY_ID] : [...CAT_CHIPS, CUSTOM_CATEGORY_ID];
     catBox.innerHTML = `
       <div class="chip-row">${ids.map((id) => {
         const on = multi ? settings.multi.includes(id) : settings.category === id;
-        const label = id === 'random' ? '🎲 Random' : `${CATEGORIES[id].icon} ${CATEGORIES[id].name}`;
+        const label = id === 'random'
+          ? '🎲 Random'
+          : id === CUSTOM_CATEGORY_ID
+            ? `✍️ Custom (${customWords.length})`
+            : `${CATEGORIES[id].icon} ${CATEGORIES[id].name}`;
         return `<button class="chip big ${on ? 'active' : ''}" data-cat="${id}">${label}</button>`;
       }).join('')}</div>
       <p class="hint-text">${multi
@@ -333,6 +421,7 @@ function renderOptions() {
     <p class="hint-text">Hints show the arena. Easy and Medium also reveal the secret's first letter.</p>`;
 
   renderStatus();
+  renderCustomWordsUI();
 }
 function validateSetup() {
   const errors = [];
@@ -347,6 +436,17 @@ function validateSetup() {
   const maxImp = maxImposters(names.length);
   if (imposters > maxImp) errors.push(`${names.length} players can have at most ${plural(maxImp, 'imposter')}. Crew must outnumber imposters.`);
   if (mode.categories === 'multi' && !settings.multi.length) errors.push('Select at least one category.');
+  // Custom category validation
+  const needsCustom =
+    (mode.categories === 'fixed' && mode.fixed === CUSTOM_CATEGORY_ID) ||
+    settings.category === CUSTOM_CATEGORY_ID ||
+    (mode.categories === 'multi' && settings.multi.includes(CUSTOM_CATEGORY_ID));
+  if (needsCustom && customWords.length < 1) {
+    errors.push('Custom list is empty — add at least 1 word (up to 100).');
+  }
+  if (needsCustom && customWords.length > 0 && customWords.length < 3) {
+    errors.push(`Add at least 3 custom words (you have ${customWords.length}).`);
+  }
   return { errors, names, imposters, mode };
 }
 function renderStatus() {
@@ -396,9 +496,11 @@ function buildConfig(names) {
   const mode = MODE_BY_ID[settings.mode];
   let pool;
   if (mode.categories === 'fixed') pool = [mode.fixed];
-  else if (mode.categories === 'random') pool = [...CAT_IDS];
+  else if (mode.categories === 'random') pool = [...CAT_IDS, CUSTOM_CATEGORY_ID].filter((id) => id !== CUSTOM_CATEGORY_ID || customWords.length);
   else if (mode.categories === 'multi') pool = [...settings.multi];
-  else pool = settings.category === 'random' ? [...CAT_IDS] : [settings.category];
+  else pool = settings.category === 'random'
+    ? [...CAT_IDS, CUSTOM_CATEGORY_ID].filter((id) => id !== CUSTOM_CATEGORY_ID || customWords.length)
+    : [settings.category];
   return {
     mode: mode.id, modeName: mode.name, names, pool,
     imposters: mode.imposters || settings.imposters,
@@ -413,13 +515,20 @@ function startFromSetup() {
   startGame(buildConfig(names));
 }
 
+/* =====================================================================
+   1-PHONE OFFLINE — ENGINE
+   ===================================================================== */
 let G = null;
 let timerId = null;
 function clearTimer() { clearTimeout(timerId); clearInterval(timerId); timerId = null; }
 function pickSecret(pool, difficulty) {
   const catId = pool[rand(pool.length)];
-  let list = CATEGORIES[catId].tiers[difficulty] || [];
-  if (!list.length) list = allNames(catId);
+  let list;
+  if (catId === CUSTOM_CATEGORY_ID) list = [...customWords];
+  else {
+    list = CATEGORIES[catId].tiers[difficulty] || [];
+    if (!list.length) list = allNames(catId);
+  }
   const fresh = list.filter((n) => !recent.includes(n));
   const source = fresh.length ? fresh : list;
   const name = source[rand(source.length)];
@@ -442,7 +551,7 @@ function startGame(cfg) {
     isRevote: false, leaders: [], busy: false, lastEjected: null, lastGuess: '',
     winner: null, reason: '', recorded: false, online: false,
   };
-  setTheme(secret.category);
+  setTheme(secret.category === CUSTOM_CATEGORY_ID ? 'default' : secret.category);
   show('game');
   renderGame();
 }
@@ -458,12 +567,16 @@ function renderGame() {
   if (renderers[G.phase]) renderers[G.phase]();
 }
 function stage(html) { $('#game-stage').innerHTML = `<div class="stage-inner">${html}</div>`; }
+function catLabel(catId) {
+  if (catId === CUSTOM_CATEGORY_ID) return '✍️ Custom';
+  const c = CATEGORIES[catId];
+  return `${c.icon} ${c.name}`;
+}
 function renderHud() {
-  const c = CATEGORIES[G.secret.category];
   const alive = G.roster.filter((p) => p.alive).length;
   const imps = G.roster.filter((p) => p.alive && p.role === 'imposter').length;
   $('#hud').innerHTML = `
-    <div class="hud-item"><span>Arena</span><b>${c.icon} ${c.name}</b></div>
+    <div class="hud-item"><span>Arena</span><b>${catLabel(G.secret.category)}</b></div>
     <div class="hud-item"><span>Round</span><b>${G.round}</b></div>
     <div class="hud-item"><span>Alive</span><b>${alive}/${G.roster.length}</b></div>
     <div class="hud-item"><span>Imposters hidden</span><b>${imps}</b></div>
@@ -485,28 +598,37 @@ function rollText(el, pool, finalText, done) {
   step();
 }
 function renderRoll() {
-  const c = CATEGORIES[G.secret.category];
   const diffLabel = DIFF_BY_ID[G.cfg.difficulty].label;
-  let decoys = allNames(G.secret.category).filter((n) => n !== G.secret.name);
+  let decoys;
+  if (G.secret.category === CUSTOM_CATEGORY_ID) {
+    decoys = customWords.filter((n) => n !== G.secret.name);
+  } else {
+    decoys = allNames(G.secret.category).filter((n) => n !== G.secret.name);
+  }
   if (!decoys.length) decoys = ['???', '🎲', '🔒'];
+  const pool = G.secret.category === CUSTOM_CATEGORY_ID ? [...customWords] : allNames(G.secret.category);
+  const source = decoys.length >= 2 ? decoys : pool;
   stage(`
     <div class="panel center pop roll-box">
       <span class="big-emoji">🎲</span>
       <p class="kicker">Random secret generator</p>
       <h2>Selecting the secret person…</h2>
       <div id="roll-name" class="roll-name">???</div>
-      <p class="muted">${c.icon} ${c.name} · ${diffLabel} tier</p>
+      <p class="muted">${catLabel(G.secret.category)} · ${diffLabel} tier</p>
       <p class="muted small" style="margin-top:10px">The secret stays hidden until each player's private reveal.</p>
     </div>`);
   const g = G;
-  rollText($('#roll-name'), decoys, '🔒 SECRET LOCKED', () => {
+  rollText($('#roll-name'), source, '🔒 SECRET LOCKED', () => {
     if (G !== g) return;
     Sound.play('reveal');
     setTimeout(() => { if (G === g && G.phase === 'roll') { G.phase = 'reveal'; renderGame(); } }, 900);
   });
 }
 function roleHTML(p) {
-  const c = CATEGORIES[G.secret.category];
+  const isCustom = G.secret.category === CUSTOM_CATEGORY_ID;
+  const c = isCustom ? null : CATEGORIES[G.secret.category];
+  const catName = isCustom ? '✍️ Custom' : `${c.icon} ${c.name}`;
+  const catHint = isCustom ? 'Custom list chosen by the host' : c.hint;
   const diff = G.cfg.difficulty;
   if (p.role === 'imposter') {
     if (G.cfg.reverse) return `
@@ -516,7 +638,7 @@ function roleHTML(p) {
         <p class="muted">The crew only know the arena. Blend in and bluff!</p>`;
     const letter = ['easy', 'medium'].includes(diff) ? ` · starts with <b>${esc(G.secret.name[0])}</b>` : '';
     const hint = G.cfg.hints
-      ? `<div class="hint-box">💡 Category hint: <b>${c.icon} ${c.name}</b> — ${esc(c.hint)}${letter}</div>`
+      ? `<div class="hint-box">💡 Category hint: <b>${catName}</b> — ${esc(catHint)}${letter}</div>`
       : `<div class="hint-box muted">No hints in this mode. Trust your instincts.</div>`;
     return `
       <span class="role-tag imposter">🚨 IMPOSTER</span>
@@ -527,13 +649,13 @@ function roleHTML(p) {
   if (G.cfg.reverse) return `
       <span class="role-tag crew">🛡️ CREW MEMBER</span>
       <p>Your arena is:</p>
-      <h2 class="secret-name">${c.icon} ${c.name}</h2>
+      <h2 class="secret-name">${catName}</h2>
       <p class="muted">You do NOT know the person. Listen closely and spot the insider!</p>`;
   return `
     <span class="role-tag crew">🛡️ CREW MEMBER</span>
     <p>Your secret person is</p>
     <h2 class="secret-name">${esc(G.secret.name)}</h2>
-    <p class="muted">Arena: ${c.icon} ${c.name}. Give a clue WITHOUT saying the name.</p>`;
+    <p class="muted">Arena: ${catName}. Give a clue WITHOUT saying the name.</p>`;
 }
 function renderReveal() {
   if (G.revealIdx >= G.order.length) {
@@ -782,13 +904,13 @@ function renderInnocent() {
 }
 function renderGuess() {
   const t = G.roster[G.lastEjected];
-  const c = CATEGORIES[G.secret.category];
+  const arena = catLabel(G.secret.category);
   stage(`
     <div class="panel center pop">
       <p class="kicker">Final chance · private</p>
       <span class="big-emoji">🎯</span>
       <h2>Guess the secret person</h2>
-      <p class="muted">Pass the phone to <b>${esc(t.name)}</b> only. Arena: ${c.icon} ${c.name}.</p>
+      <p class="muted">Pass the phone to <b>${esc(t.name)}</b> only. Arena: ${arena}.</p>
       <p class="muted small">Type the full name or the surname (4+ letters). One guess only.</p>
       <input id="guess-input" class="input big" maxlength="40" autocomplete="off" placeholder="Type the secret person…" />
       <div class="btn-row">
@@ -868,8 +990,9 @@ function recordGame() {
   });
   stats.games++; stats.rounds += G.round;
   if (impWon) stats.imposterWins++; else stats.crewWins++;
+  const catName = G.secret.category === CUSTOM_CATEGORY_ID ? 'Custom' : CATEGORIES[G.secret.category].name;
   history.unshift({
-    date: new Date().toLocaleString(), mode: G.cfg.modeName, category: CATEGORIES[G.secret.category].name,
+    date: new Date().toLocaleString(), mode: G.cfg.modeName, category: catName,
     secret: G.secret.name, winner: G.winner, reason: G.reason,
     imposters: G.roster.filter((p) => p.role === 'imposter').map((p) => p.name),
     players: G.roster.length,
@@ -887,7 +1010,8 @@ function statusLabel(p) {
 }
 function renderEnd() {
   const crewWin = G.winner === 'crew';
-  const c = CATEGORIES[G.secret.category];
+  const isCustom = G.secret.category === CUSTOM_CATEGORY_ID;
+  const catInfo = isCustom ? '✍️ Custom' : `${CATEGORIES[G.secret.category].icon} ${CATEGORIES[G.secret.category].name}`;
   const imps = G.roster.filter((p) => p.role === 'imposter');
   const rows = [...G.roster].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name)).map((p) => `<tr>
         <td>${esc(p.name)}</td>
@@ -907,7 +1031,7 @@ function renderEnd() {
       <div class="reveal-grid">
         <div class="panel"><p class="kicker">Secret person</p>
           <h3 class="secret-name">${esc(G.secret.name)}</h3>
-          <p class="muted">${c.icon} ${c.name} · ${DIFF_BY_ID[G.cfg.difficulty].label}</p>
+          <p class="muted">${catInfo} · ${DIFF_BY_ID[G.cfg.difficulty].label}</p>
         </div>
         <div class="panel"><p class="kicker">${plural(imps.length, 'imposter')}</p>
           <div class="chip-row" style="justify-content:center">${imps.map((p) => `<span class="chip imp">${esc(p.name)}</span>`).join('')}</div>
@@ -931,7 +1055,7 @@ function renderEnd() {
 }
 
 /* =====================================================================
-   PART 5 — ONLINE (PeerJS) ENGINE
+   ONLINE (PeerJS) ENGINE
    ===================================================================== */
 const PEER_PREFIX = 'imposter-arena-v1-';
 const O = {
@@ -948,7 +1072,6 @@ const genCode = () => {
 };
 
 function renderOnlineEntry() {
-  // Show entry / hide lobby by default
   $('#online-entry').style.display = '';
   $('#online-lobby').style.display = 'none';
   $('#online-role').style.display = 'none';
@@ -962,7 +1085,6 @@ function onlineCreate() {
   const name = $('#host-name').value.trim();
   if (!name) return toast('Enter your name');
   if (typeof Peer === 'undefined') return toast('PeerJS failed to load — check internet');
-
   O.isHost = true; O.myIndex = 0;
   O.roomCode = genCode();
   O.players = [{ name }];
@@ -979,6 +1101,7 @@ function onlineCreate() {
     $('#online-status').textContent = 'Waiting for players to join…';
     renderOnlineSettings();
     renderOnlineLobby();
+    renderCustomWordsUI();
     Sound.play('reveal');
   });
   O.peer.on('error', (e) => {
@@ -1028,19 +1151,24 @@ function renderOnlineSettings() {
   const box = $('#online-settings');
   if (!O.isHost) { $('#online-host-settings').style.display = 'none'; return; }
   $('#online-host-settings').style.display = '';
+  const cats = [
+    ...Object.entries(CATEGORIES).map(([id, c]) => ({ id, label: `${c.icon} ${c.name}` })),
+    { id: CUSTOM_CATEGORY_ID, label: `✍️ Custom (${customWords.length})` },
+  ];
   box.innerHTML = `
     <div class="chip-row" style="margin-bottom:10px">
-      ${Object.entries(CATEGORIES).map(([id, c]) => `<button class="chip big ${O.cat === id ? 'active' : ''}" data-ocat="${id}">${c.icon} ${c.name}</button>`).join('')}
+      ${cats.map((c) => `<button class="chip big ${O.cat === c.id ? 'active' : ''}" data-ocat="${c.id}">${c.label}</button>`).join('')}
     </div>
     <div class="chip-row" style="margin-bottom:10px">
       ${[['1', 'Classic (1)'], ['2', 'Double (2)'], ['3', 'Triple (3)'], ['reverse', 'Reverse']].map(([id, label]) => `<button class="chip ${O.mode === id ? 'active' : ''}" data-omode="${id}">${label}</button>`).join('')}
     </div>
     <div class="chip-row" style="margin-bottom:10px">
-      ${['easy', 'medium', 'hard', 'expert'].map((d) => `<button class="chip ${O.diff === d ? 'active' : ''}" data-odiff="${d}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}
+      ${['easy', 'medium', 'hard', 'expert'].map((d) => `<button class="chip ${O.diff === d ? 'active' : ''}" data-odiff="${d}" ${O.cat === CUSTOM_CATEGORY_ID ? 'disabled' : ''}>${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}
     </div>
     <label class="hint-text">Discussion timer (seconds)</label>
     <input id="online-timer" class="input" type="number" min="30" max="600" value="${O.timer}" style="margin-top:6px" />
   `;
+  renderCustomWordsUI();
 }
 
 function renderOnlineLobby() {
@@ -1122,7 +1250,8 @@ function showOnlineRole(role, secret, cat) {
   const note = $('#online-role-note');
   if (role === 'imposter') {
     box.innerHTML = `🚨 IMPOSTER`;
-    note.textContent = `You do NOT know the secret person.${cat ? ' Hint: ' + cat.toUpperCase() : ''} Bluff and survive!`;
+    const catLabelTxt = cat === CUSTOM_CATEGORY_ID ? 'CUSTOM' : String(cat || '').toUpperCase();
+    note.textContent = `You do NOT know the secret person.${cat ? ' Hint: ' + catLabelTxt : ''} Bluff and survive!`;
     box.style.color = 'var(--danger)';
   } else {
     box.innerHTML = esc(secret);
@@ -1140,8 +1269,18 @@ function onlineStart() {
 
   const cat = O.cat;
   const diff = O.diff;
-  // Take names from GAME_DATABASE so it matches the original online pool
-  const pool = (GAME_DATABASE[cat] && GAME_DATABASE[cat][diff]) || (GAME_DATABASE[cat] && GAME_DATABASE[cat].easy) || [];
+  let pool;
+  if (cat === CUSTOM_CATEGORY_ID) {
+    if (customWords.length < 3) return toast('Add at least 3 custom words first (host setup)');
+    pool = [...customWords];
+  } else {
+    pool = (GAME_DATABASE[cat] && GAME_DATABASE[cat][diff]) || (GAME_DATABASE[cat] && GAME_DATABASE[cat].easy) || [];
+    // Fallback to CATEGORIES tiers if GAME_DATABASE is missing this diff
+    if (!pool.length && CATEGORIES[cat]) {
+      const t = CATEGORIES[cat].tiers;
+      pool = t[diff] || t.easy || [];
+    }
+  }
   O.secret = pool[rand(pool.length)] || '???';
 
   const idx = O.players.map((_, i) => i);
@@ -1160,15 +1299,13 @@ function onlineStart() {
     }
   }
 
-  // Send each client their private role
   O.players.forEach((p, i) => {
-    if (i === 0) return; // host keeps own for local display
+    if (i === 0) return;
     const msg = { type: 'role', role: p.role, cat };
     if (p.role === 'crew') msg.secret = O.secret;
     if (p.conn && p.conn.open) p.conn.send(msg);
   });
 
-  // Show host's own role
   O.myRole = O.players[0].role;
   O.mySecret = O.myRole === 'crew' ? O.secret : null;
   showOnlineRole(O.myRole, O.mySecret, cat);
@@ -1368,7 +1505,7 @@ function onlineLeave() {
 }
 
 /* =====================================================================
-   PART 6 — CONFETTI
+   CONFETTI
    ===================================================================== */
 const cv = $('#confetti');
 const cx = cv.getContext('2d');
@@ -1401,7 +1538,7 @@ function drawConfetti() {
 }
 
 /* =====================================================================
-   PART 7 — ACTIONS & EVENTS
+   ACTIONS & EVENTS
    ===================================================================== */
 const actions = {
   'toggle-sound': toggleSound,
@@ -1433,7 +1570,13 @@ const actions = {
   'to-setup': () => { leaveGame(); show('setup'); },
   'to-home': () => { leaveGame(); show('home'); },
 
-  // Online actions
+  // Custom words
+  'custom-save': () => saveCustomFromInput('#custom-words-input'),
+  'custom-clear': clearCustomWords,
+  'online-custom-save': () => saveCustomFromInput('#online-custom-words'),
+  'online-custom-clear': clearCustomWords,
+
+  // Online
   'online-create': onlineCreate,
   'online-join': onlineJoin,
   'online-copy': onlineCopy,
@@ -1465,7 +1608,6 @@ function onClick(e) {
   const rm = t.closest('[data-remove]');
   if (rm) return removePlayer(Number(rm.dataset.remove));
 
-  // Online settings buttons (host)
   const ocat = t.closest('[data-ocat]');
   if (ocat) { O.cat = ocat.dataset.ocat; return renderOnlineSettings(); }
   const omode = t.closest('[data-omode]');
@@ -1480,6 +1622,11 @@ function onInput(e) {
   const idx = e.target.dataset ? e.target.dataset.idx : undefined;
   if (idx !== undefined) { settings.names[Number(idx)] = e.target.value; saveSettings(); renderOptions(); }
   if (e.target.id === 'online-timer') O.timer = Math.max(30, Math.min(600, parseInt(e.target.value) || 120));
+  if (e.target.id === 'custom-words-input' || e.target.id === 'online-custom-words') {
+    const parsed = parseCustomWords(e.target.value);
+    const badge = e.target.id === 'custom-words-input' ? $('#custom-count') : $('#online-custom-count');
+    if (badge) badge.textContent = `${parsed.length}/${MAX_CUSTOM_WORDS}`;
+  }
 }
 function onChange(e) {
   if (e.target.id === 'opt-hints') { settings.hints = e.target.checked; saveSettings(); renderStatus(); }
@@ -1499,6 +1646,7 @@ function init() {
   document.addEventListener('change', onChange);
   document.addEventListener('keydown', onKey);
   renderSoundBtn();
+  renderCustomWordsUI();
   show('home');
   runLoader();
 }
