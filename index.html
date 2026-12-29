@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
     <meta name="description" content="IMPOSTER ARENA — Trust nobody. Find the imposter! A free, no-login party game featuring Naruto, Cricket and Tollywood." />
     <meta name="theme-color" content="#07040f" />
     <title>Imposter Arena · Trust Nobody. Find the Imposter!</title>
@@ -55,7 +55,7 @@
       <!-- HOME -->
       <section class="screen" data-screen="home" id="screen-home">
         <section class="hero">
-          <p class="kicker">🥷 Naruto · 🏏 Cricket · 🎬 Tollywood</p>
+          <p class="kicker">🥷 Naruto · 🏏 Cricket · 🎬 Tollywood · ✍️ Custom</p>
           <h1 class="title"><span>IMPOSTER</span> <span class="accent">ARENA</span></h1>
           <p class="tagline">TRUST NOBODY. FIND THE IMPOSTER!</p>
           <div class="hero-actions">
@@ -133,6 +133,21 @@
             <div class="card-head sep"><h2>💡 Hints</h2></div>
             <div id="hints-section"></div>
           </div>
+
+          <!-- Custom Words (1-Phone) -->
+          <div class="glass card" id="custom-words-card">
+            <div class="card-head">
+              <h2>✍️ Custom Words <span id="custom-count" class="badge">0/100</span></h2>
+              <button class="btn btn-ghost small" data-action="custom-clear">Clear</button>
+            </div>
+            <textarea id="custom-words-input" class="input" rows="4"
+              placeholder="Type or paste up to 100 words — one per line or comma separated. Example:&#10;Iron Man&#10;Batman&#10;Spiderman"
+              style="width:100%;resize:vertical;min-height:110px;margin-top:6px"></textarea>
+            <div class="btn-row">
+              <button class="btn btn-ghost small" data-action="custom-save">💾 Save list</button>
+            </div>
+            <p class="hint-text">Max <b>100</b> words. Commas, new lines or semicolons all work. Use it with the <b>✍️ Custom Words</b> mode.</p>
+          </div>
         </div>
 
         <div class="setup-footer glass">
@@ -190,6 +205,16 @@
           <div class="glass card" id="online-host-settings" style="margin-top:16px">
             <div class="card-head"><h2>🎮 Room settings (host only)</h2></div>
             <div id="online-settings"></div>
+            <!-- Custom Words (online host) -->
+            <div class="card-head sep"><h2>✍️ Custom Words <span id="online-custom-count" class="badge">0/100</span></h2></div>
+            <textarea id="online-custom-words" class="input" rows="3"
+              placeholder="Type or paste up to 100 words — one per line or comma separated."
+              style="width:100%;resize:vertical;min-height:90px"></textarea>
+            <div class="btn-row" style="justify-content:flex-start">
+              <button class="btn btn-ghost small" data-action="online-custom-save">💾 Save list</button>
+              <button class="btn btn-ghost small" data-action="online-custom-clear">Clear</button>
+            </div>
+            <p class="hint-text">Max <b>100</b> words. Used when host picks the <b>✍️ Custom Words</b> category.</p>
           </div>
 
           <div class="setup-footer glass">
@@ -278,7 +303,8 @@
         <ol class="steps">
           <li><b>1 Phone (offline):</b> pass the phone around. 3–15 players, choose a mode, category, difficulty and imposter count.</li>
           <li><b>Phones (online):</b> host creates a room; friends join with the 4-letter code. Each phone gets its own private role and votes.</li>
-          <li><b>Private reveal.</b> Hold the card to peek at your role, then release to hide it. Crew see the secret person; imposters only get a hint.</li>
+          <li><b>Custom Words:</b> enter up to 100 of your own words in the custom panel and pick the <b>✍️ Custom Words</b> mode.</li>
+          <li><b>Private reveal.</b> Hold the card to peek at your role, then release to hide it. Crew see the secret; imposters only get a hint.</li>
           <li><b>Clue round.</b> Each player gives ONE clue without saying the name.</li>
           <li><b>Discussion + secret vote.</b> Ties → revote → fate.</li>
           <li><b>Verdict.</b> A caught imposter gets one final chance to guess the secret person.</li>
