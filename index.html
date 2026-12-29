@@ -10,10 +10,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./style.css" />
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
   </head>
   <body data-theme="default">
 
-    <!-- ============ ANIMATED BACKGROUND ============ -->
     <div class="bg" aria-hidden="true">
       <div class="bg-grid"></div>
       <div class="bg-orb o1"></div>
@@ -23,7 +23,6 @@
       <div class="bg-scan"></div>
     </div>
 
-    <!-- ============ LOADING SCREEN ============ -->
     <div id="loader" class="loader">
       <div class="loader-logo">
         <span class="loader-eye">👁</span>
@@ -34,7 +33,6 @@
       <div class="loader-pct"><span id="loader-pct">0%</span> · Loading arena…</div>
     </div>
 
-    <!-- ============ TOP BAR ============ -->
     <header class="topbar">
       <button class="brand" data-go="home" aria-label="Go to homepage">
         <span class="logo">IA</span>
@@ -45,7 +43,8 @@
       </button>
       <nav class="nav">
         <button class="nav-btn" data-go="home" data-nav="home"><span>🏠</span> Home</button>
-        <button class="nav-btn" data-go="setup" data-nav="setup"><span>🎮</span> Play</button>
+        <button class="nav-btn" data-go="setup" data-nav="setup"><span>📱</span> 1 Phone</button>
+        <button class="nav-btn" data-go="online" data-nav="online"><span>🌐</span> Phones</button>
         <button class="nav-btn" data-action="open-howto"><span>📖</span> How to Play</button>
       </nav>
       <button id="btn-sound" class="sound-btn" data-action="toggle-sound" title="Sound on/off" aria-label="Toggle sound">🔊</button>
@@ -53,14 +52,15 @@
 
     <main class="app">
 
-      <!-- ============ HOME ============ -->
+      <!-- HOME -->
       <section class="screen" data-screen="home" id="screen-home">
         <section class="hero">
           <p class="kicker">🥷 Naruto · 🏏 Cricket · 🎬 Tollywood</p>
           <h1 class="title"><span>IMPOSTER</span> <span class="accent">ARENA</span></h1>
           <p class="tagline">TRUST NOBODY. FIND THE IMPOSTER!</p>
           <div class="hero-actions">
-            <button class="btn btn-primary btn-xl glow" data-go="setup">▶ Play Now</button>
+            <button class="btn btn-primary btn-xl glow" data-go="setup">📱 Play on 1 Phone</button>
+            <button class="btn btn-primary btn-xl glow" data-go="online">🌐 Play on Phones</button>
             <button class="btn btn-ghost btn-xl" data-action="open-howto">📖 How to Play</button>
           </div>
           <p id="hero-meta" class="hero-meta"></p>
@@ -86,7 +86,7 @@
         </section>
       </section>
 
-      <!-- ============ SETUP ============ -->
+      <!-- 1-PHONE OFFLINE SETUP -->
       <section class="screen" data-screen="setup" id="screen-setup">
         <div class="setup-head">
           <p class="kicker">Step 1 → 2 · Setup</p>
@@ -144,7 +144,126 @@
         </div>
       </section>
 
-      <!-- ============ GAME ============ -->
+      <!-- ONLINE (PHONES) -->
+      <section class="screen" data-screen="online" id="screen-online">
+        <div class="setup-head">
+          <p class="kicker">Multi-phone · PeerJS Room</p>
+          <h1 class="page-title">Play on <span class="accent">Phones</span></h1>
+          <p class="muted">One phone hosts. Friends join with the 4-letter room code.</p>
+        </div>
+
+        <div id="online-entry" class="setup-grid">
+          <div class="glass card">
+            <div class="card-head"><h2>👑 Host a Room</h2></div>
+            <p class="muted small">You will pick the arena, mode and settings for everyone.</p>
+            <input id="host-name" class="input" maxlength="16" placeholder="Your name (host)" autocomplete="off" style="margin:8px 0" />
+            <div class="btn-row">
+              <button class="btn btn-primary glow" data-action="online-create">➕ Create Room</button>
+            </div>
+          </div>
+          <div class="glass card">
+            <div class="card-head"><h2>🙋 Join a Room</h2></div>
+            <label class="hint-text" for="join-code">Room code</label>
+            <input id="join-code" class="input" maxlength="4" placeholder="K7QP" autocomplete="off"
+                   style="text-transform:uppercase;text-align:center;letter-spacing:0.35em;font-weight:800;margin:8px 0" />
+            <input id="join-name" class="input" maxlength="16" placeholder="Your name" autocomplete="off" style="margin-bottom:10px" />
+            <div class="btn-row">
+              <button class="btn btn-ghost glow" data-action="online-join">🔑 Join Room</button>
+            </div>
+            <div id="join-status" class="setup-status"></div>
+          </div>
+        </div>
+
+        <div id="online-lobby" style="display:none">
+          <div class="glass card" style="text-align:center;margin-top:20px">
+            <p class="kicker">Room code — share this with friends</p>
+            <div id="room-code-display" class="player-name-big" style="letter-spacing:0.35em">----</div>
+            <p class="muted small">Everyone opens this same website on their phone and joins with this code.</p>
+            <div class="btn-row"><button class="btn btn-ghost small" data-action="online-copy">📋 Copy code</button></div>
+          </div>
+
+          <div class="glass card" style="margin-top:16px">
+            <div class="card-head"><h2>👥 Players in room <span id="online-count" class="badge">0</span></h2></div>
+            <div id="online-players" class="chip-row"></div>
+          </div>
+
+          <div class="glass card" id="online-host-settings" style="margin-top:16px">
+            <div class="card-head"><h2>🎮 Room settings (host only)</h2></div>
+            <div id="online-settings"></div>
+          </div>
+
+          <div class="setup-footer glass">
+            <div id="online-status" class="setup-status good"></div>
+            <div class="btn-row">
+              <button class="btn btn-ghost" data-action="online-leave">← Leave</button>
+              <button class="btn btn-primary btn-xl glow" id="online-start-btn" data-action="online-start">🚀 Start Game</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Online role reveal -->
+        <div id="online-role" style="display:none">
+          <div class="glass card" style="text-align:center;margin-top:20px">
+            <p class="kicker">Your role — only YOU can see this</p>
+            <div id="online-role-box" class="player-name-big"></div>
+            <p class="muted small" id="online-role-note"></p>
+            <div class="btn-row">
+              <button class="btn btn-primary glow" data-action="online-role-done">✅ Got it</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Online discussion -->
+        <div id="online-discuss" style="display:none">
+          <div class="glass card" style="text-align:center;margin-top:20px">
+            <p class="kicker">Discussion</p>
+            <h2>💬 Argue it out!</h2>
+            <div class="timer-ring" id="online-ring">
+              <div class="timer-inner">
+                <span id="online-timer-text">--:--</span>
+                <small>remaining</small>
+              </div>
+            </div>
+            <div id="online-disc-list" class="chip-row" style="justify-content:center"></div>
+            <div class="btn-row" id="online-host-vote-row" style="display:none">
+              <button class="btn btn-primary glow" data-action="online-start-vote">🗳️ Start Voting</button>
+            </div>
+            <p class="muted small" id="online-disc-wait" style="display:none">Waiting for host to start voting…</p>
+          </div>
+        </div>
+
+        <!-- Online vote -->
+        <div id="online-vote" style="display:none">
+          <div class="glass card" style="margin-top:20px">
+            <p class="kicker">Secret ballot</p>
+            <h2 class="center">Who is the imposter?</h2>
+            <div id="online-vote-grid" class="vote-grid"></div>
+            <p class="muted small" id="online-vote-progress"></p>
+          </div>
+        </div>
+
+        <!-- Online result -->
+        <div id="online-result" style="display:none">
+          <div class="glass card" style="text-align:center;margin-top:20px">
+            <h2 id="online-res-title" class="page-title small-title"></h2>
+            <div id="online-res-body" class="muted" style="margin:10px 0"></div>
+            <div id="online-guess-box" style="display:none">
+              <p class="muted small">You were caught! Guess the secret name to steal victory.</p>
+              <input id="online-guess-input" class="input big" maxlength="40" placeholder="Type the name…" autocomplete="off" />
+              <div class="btn-row">
+                <button class="btn btn-primary glow" data-action="online-guess">🎯 Submit Guess</button>
+              </div>
+            </div>
+            <div class="btn-row" id="online-res-actions" style="display:none">
+              <button class="btn btn-primary glow" id="online-rematch-btn" data-action="online-rematch">🔁 Rematch</button>
+              <button class="btn btn-ghost" data-action="online-leave">🏠 Home</button>
+            </div>
+            <p class="muted small" id="online-res-wait" style="display:none">Waiting for host…</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1-PHONE GAME -->
       <section class="screen" data-screen="game" id="screen-game">
         <div id="hud" class="hud"></div>
         <div id="game-stage" class="game-stage"></div>
@@ -152,20 +271,19 @@
 
     </main>
 
-    <!-- ============ HOW TO PLAY MODAL ============ -->
     <div id="modal-howto" class="modal-backdrop" data-backdrop="howto">
       <div class="modal-card glass">
         <button class="modal-close" data-action="close-howto" aria-label="Close">✕</button>
         <h2 class="page-title small-title">How to <span class="accent">Play</span></h2>
         <ol class="steps">
-          <li><b>Add players.</b> 3 to 15 unique names. Choose a mode, category, difficulty and imposter count.</li>
-          <li><b>Private reveal.</b> Pass the phone. Each player holds the card to peek at their role, then hides it. Crew get the secret person's name. Imposters get only a hint.</li>
-          <li><b>Clue round.</b> Each player gives ONE clue about the secret person without saying the name.</li>
-          <li><b>Discussion.</b> Argue, bluff and accuse before the timer runs out.</li>
-          <li><b>Secret vote.</b> Everyone votes privately. Ties trigger a revote, then the arena decides.</li>
-          <li><b>Verdict.</b> If an imposter is caught, they get one final chance to guess the secret person.</li>
+          <li><b>1 Phone (offline):</b> pass the phone around. 3–15 players, choose a mode, category, difficulty and imposter count.</li>
+          <li><b>Phones (online):</b> host creates a room; friends join with the 4-letter code. Each phone gets its own private role and votes.</li>
+          <li><b>Private reveal.</b> Hold the card to peek at your role, then release to hide it. Crew see the secret person; imposters only get a hint.</li>
+          <li><b>Clue round.</b> Each player gives ONE clue without saying the name.</li>
+          <li><b>Discussion + secret vote.</b> Ties → revote → fate.</li>
+          <li><b>Verdict.</b> A caught imposter gets one final chance to guess the secret person.</li>
         </ol>
-        <h3 class="sub-title">🏅 Scoring</h3>
+        <h3 class="sub-title">🏅 Scoring (1-phone)</h3>
         <ul class="score-list">
           <li><span>Correct vote (crew)</span><b>+100</b></li>
           <li><span>Crew team victory bonus</span><b>+50</b></li>
@@ -178,7 +296,6 @@
       </div>
     </div>
 
-    <!-- ============ FX ============ -->
     <canvas id="confetti" aria-hidden="true"></canvas>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
