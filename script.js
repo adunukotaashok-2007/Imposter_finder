@@ -1,34 +1,25 @@
 /* =====================================================================
    IMPOSTER ARENA — GAME ENGINE & UI
    Offline 1-phone + Online multi-phone (PeerJS) + Custom Words
+   + Online multi-round (no final guess)
    ===================================================================== */
 import {
   CATEGORIES, DIFFICULTIES, GAME_MODES, GAME_DATABASE,
   CUSTOM_CATEGORY_ID, MAX_CUSTOM_WORDS,
 } from './data.js';
 
-/* =====================================================================
-   SHARED CONSTANTS & HELPERS
-   ===================================================================== */
 const MIN_PLAYERS = 3;
 const MAX_PLAYERS = 15;
 const MAX_IMPOSTERS = 3;
 const MAX_NAME_LEN = 16;
 const TIMERS = [
-  { v: 0, l: 'Off' },
-  { v: 60, l: '1 min' },
-  { v: 120, l: '2 min' },
-  { v: 180, l: '3 min' },
-  { v: 300, l: '5 min' },
+  { v: 0, l: 'Off' }, { v: 60, l: '1 min' }, { v: 120, l: '2 min' },
+  { v: 180, l: '3 min' }, { v: 300, l: '5 min' },
 ];
 const POINTS = { correctVote: 100, crewWin: 50, escape: 150, finalGuess: 100 };
 const KEYS = {
-  settings: 'ia.settings',
-  board: 'ia.board',
-  stats: 'ia.stats',
-  history: 'ia.history',
-  recent: 'ia.recent',
-  customWords: 'ia.customWords',
+  settings: 'ia.settings', board: 'ia.board', stats: 'ia.stats',
+  history: 'ia.history', recent: 'ia.recent', customWords: 'ia.customWords',
 };
 const CAT_IDS = Object.keys(CATEGORIES);
 const CAT_CHIPS = [...CAT_IDS, 'random'];
@@ -47,10 +38,8 @@ const shuffle = (arr) => {
   }
   return a;
 };
-const esc = (s) =>
-  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const norm = (s) =>
-  String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const fmtTime = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const allNames = (catId) => {
@@ -60,32 +49,22 @@ const allNames = (catId) => {
 };
 const maxImposters = (n) => Math.min(MAX_IMPOSTERS, Math.floor((n - 1) / 2));
 
-/* =====================================================================
-   STORAGE, SOUND, TOAST, NAV
-   ===================================================================== */
 const store = {
   read(key, fallback) {
     try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
     catch (e) { return fallback; }
   },
-  write(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
-  },
+  write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} },
 };
 
-/* Custom words list (shared) */
 let customWords = store.read(KEYS.customWords, []);
 if (!Array.isArray(customWords)) customWords = [];
-customWords = customWords
-  .map((w) => String(w || '').trim())
-  .filter(Boolean)
-  .slice(0, MAX_CUSTOM_WORDS);
+customWords = customWords.map((w) => String(w || '').trim()).filter(Boolean).slice(0, MAX_CUSTOM_WORDS);
 const saveCustomWords = () => store.write(KEYS.customWords, customWords);
 
 function parseCustomWords(text) {
   const parts = String(text || '').split(/[\n,;]+/g);
-  const seen = new Set();
-  const out = [];
+  const seen = new Set(); const out = [];
   for (const raw of parts) {
     const w = raw.trim().replace(/\s+/g, ' ');
     if (!w) continue;
@@ -191,9 +170,7 @@ function goto(name) {
 function openHowTo() { $('#modal-howto').classList.add('open'); }
 function closeHowTo() { $('#modal-howto').classList.remove('open'); }
 function toggleSound() {
-  settings.sound = !settings.sound;
-  saveSettings();
-  renderSoundBtn();
+  settings.sound = !settings.sound; saveSettings(); renderSoundBtn();
   if (settings.sound) Sound.play('click');
   toast(settings.sound ? '🔊 Sound on' : '🔇 Sound off');
 }
@@ -203,17 +180,11 @@ function renderSoundBtn() {
   b.classList.toggle('off', !settings.sound);
 }
 function runLoader() {
-  const bar = $('#loader-bar');
-  const pct = $('#loader-pct');
-  let p = 0;
+  const bar = $('#loader-bar'); const pct = $('#loader-pct'); let p = 0;
   const id = setInterval(() => {
     p = Math.min(100, p + 3 + Math.random() * 9);
-    bar.style.width = `${p}%`;
-    pct.textContent = `${Math.floor(p)}%`;
-    if (p >= 100) {
-      clearInterval(id);
-      setTimeout(() => $('#loader').classList.add('hide'), 300);
-    }
+    bar.style.width = `${p}%`; pct.textContent = `${Math.floor(p)}%`;
+    if (p >= 100) { clearInterval(id); setTimeout(() => $('#loader').classList.add('hide'), 300); }
   }, 80);
 }
 
@@ -235,9 +206,7 @@ function renderHome() {
         <span class="cat-play">Play ${c.name} →</span>
       </button>`;
   }).join('');
-  renderLeaderboard();
-  renderStats();
-  renderHistory();
+  renderLeaderboard(); renderStats(); renderHistory();
 }
 function sortedBoard() {
   return Object.values(board).sort((a, b) => b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name));
@@ -249,10 +218,8 @@ function renderLeaderboard() {
         <thead><tr><th>#</th><th>Player</th><th>Points</th><th>W / L</th><th>Imp. wins</th></tr></thead>
         <tbody>${rows.map((r, i) => `<tr>
               <td><span class="rank r${i + 1}">${i + 1}</span></td>
-              <td>${esc(r.name)}</td>
-              <td class="pts">${r.points}</td>
-              <td>${r.wins} / ${r.losses}</td>
-              <td>${r.impWins}</td>
+              <td>${esc(r.name)}</td><td class="pts">${r.points}</td>
+              <td>${r.wins} / ${r.losses}</td><td>${r.impWins}</td>
             </tr>`).join('')}</tbody>
       </table></div>`
     : `<p class="empty">No games yet. Play your first round and claim the top spot! 🕵️</p>`;
@@ -290,52 +257,35 @@ function resetScores() {
 }
 
 /* =====================================================================
-   CUSTOM WORDS (UI wiring shared by 1-Phone + Online)
+   CUSTOM WORDS
    ===================================================================== */
 function renderCustomWordsUI() {
-  const i1 = $('#custom-words-input');
-  const c1 = $('#custom-count');
+  const i1 = $('#custom-words-input'); const c1 = $('#custom-count');
   if (i1 && document.activeElement !== i1) i1.value = customWords.join('\n');
   if (c1) c1.textContent = `${customWords.length}/${MAX_CUSTOM_WORDS}`;
-
-  const i2 = $('#online-custom-words');
-  const c2 = $('#online-custom-count');
+  const i2 = $('#online-custom-words'); const c2 = $('#online-custom-count');
   if (i2 && document.activeElement !== i2) i2.value = customWords.join('\n');
   if (c2) c2.textContent = `${customWords.length}/${MAX_CUSTOM_WORDS}`;
 }
-
 function saveCustomFromInput(inputSel) {
-  const el = $(inputSel);
-  if (!el) return;
-  const parsed = parseCustomWords(el.value);
-  customWords = parsed;
-  saveCustomWords();
-  renderCustomWordsUI();
+  const el = $(inputSel); if (!el) return;
+  customWords = parseCustomWords(el.value);
+  saveCustomWords(); renderCustomWordsUI();
   toast(`💾 Saved ${customWords.length} custom word${customWords.length === 1 ? '' : 's'}`);
-  if (typeof renderOptions === 'function' && $('#screen-setup').classList.contains('active')) {
-    renderOptions();
-  }
+  if (typeof renderOptions === 'function' && $('#screen-setup').classList.contains('active')) renderOptions();
   if (typeof renderOnlineSettings === 'function' && O && O.isHost) renderOnlineSettings();
 }
-
 function clearCustomWords() {
-  customWords = [];
-  saveCustomWords();
-  renderCustomWordsUI();
+  customWords = []; saveCustomWords(); renderCustomWordsUI();
   toast('🧹 Custom words cleared');
-  if (typeof renderOptions === 'function' && $('#screen-setup').classList.contains('active')) {
-    renderOptions();
-  }
+  if (typeof renderOptions === 'function' && $('#screen-setup').classList.contains('active')) renderOptions();
   if (typeof renderOnlineSettings === 'function' && O && O.isHost) renderOnlineSettings();
 }
 
 /* =====================================================================
-   1-PHONE OFFLINE — SETUP
+   OFFLINE SETUP
    ===================================================================== */
-function renderSetup() {
-  refreshSetup();
-  renderCustomWordsUI();
-}
+function renderSetup() { refreshSetup(); renderCustomWordsUI(); }
 function refreshSetup() { renderPlayers(); renderOptions(); }
 function renderPlayers() {
   const names = settings.names;
@@ -375,11 +325,9 @@ function renderOptions() {
     catBox.innerHTML = `
       <div class="chip-row">${ids.map((id) => {
         const on = multi ? settings.multi.includes(id) : settings.category === id;
-        const label = id === 'random'
-          ? '🎲 Random'
-          : id === CUSTOM_CATEGORY_ID
-            ? `✍️ Custom (${customWords.length})`
-            : `${CATEGORIES[id].icon} ${CATEGORIES[id].name}`;
+        const label = id === 'random' ? '🎲 Random'
+          : id === CUSTOM_CATEGORY_ID ? `✍️ Custom (${customWords.length})`
+          : `${CATEGORIES[id].icon} ${CATEGORIES[id].name}`;
         return `<button class="chip big ${on ? 'active' : ''}" data-cat="${id}">${label}</button>`;
       }).join('')}</div>
       <p class="hint-text">${multi
@@ -436,29 +384,21 @@ function validateSetup() {
   const maxImp = maxImposters(names.length);
   if (imposters > maxImp) errors.push(`${names.length} players can have at most ${plural(maxImp, 'imposter')}. Crew must outnumber imposters.`);
   if (mode.categories === 'multi' && !settings.multi.length) errors.push('Select at least one category.');
-  // Custom category validation
   const needsCustom =
     (mode.categories === 'fixed' && mode.fixed === CUSTOM_CATEGORY_ID) ||
     settings.category === CUSTOM_CATEGORY_ID ||
     (mode.categories === 'multi' && settings.multi.includes(CUSTOM_CATEGORY_ID));
-  if (needsCustom && customWords.length < 1) {
-    errors.push('Custom list is empty — add at least 1 word (up to 100).');
-  }
-  if (needsCustom && customWords.length > 0 && customWords.length < 3) {
-    errors.push(`Add at least 3 custom words (you have ${customWords.length}).`);
-  }
+  if (needsCustom && customWords.length < 1) errors.push('Custom list is empty — add at least 1 word (up to 100).');
+  if (needsCustom && customWords.length > 0 && customWords.length < 3) errors.push(`Add at least 3 custom words (you have ${customWords.length}).`);
   return { errors, names, imposters, mode };
 }
 function renderStatus() {
-  const el = $('#setup-status');
-  if (!el) return;
+  const el = $('#setup-status'); if (!el) return;
   const { errors, names, imposters, mode } = validateSetup();
   const diff = mode.difficulty || settings.difficulty;
   const timerLabel = TIMERS.find((x) => x.v === settings.timer)?.l || 'Off';
-  if (errors.length) {
-    el.className = 'setup-status bad';
-    el.textContent = `⚠️ ${errors[0]}`;
-  } else {
+  if (errors.length) { el.className = 'setup-status bad'; el.textContent = `⚠️ ${errors[0]}`; }
+  else {
     el.className = 'setup-status good';
     el.textContent = `✅ ${names.length} players · ${plural(imposters, 'imposter')} · ${mode.name} · ${DIFF_BY_ID[diff].label} · Timer ${timerLabel}`;
   }
@@ -476,12 +416,10 @@ function pickCat(id) {
 }
 function addPlayer() {
   if (settings.names.length >= MAX_PLAYERS) return toast(`Maximum ${MAX_PLAYERS} players`);
-  let n = settings.names.length + 1;
-  let name = `Player ${n}`;
+  let n = settings.names.length + 1; let name = `Player ${n}`;
   while (settings.names.some((x) => x.trim().toLowerCase() === name.toLowerCase())) { n++; name = `Player ${n}`; }
   settings.names.push(name); saveSettings(); refreshSetup();
-  const inputs = $$('#player-list input');
-  const last = inputs[inputs.length - 1];
+  const inputs = $$('#player-list input'); const last = inputs[inputs.length - 1];
   if (last) { last.focus(); last.select(); }
 }
 function removePlayer(i) {
@@ -516,7 +454,7 @@ function startFromSetup() {
 }
 
 /* =====================================================================
-   1-PHONE OFFLINE — ENGINE
+   OFFLINE ENGINE
    ===================================================================== */
 let G = null;
 let timerId = null;
@@ -525,10 +463,7 @@ function pickSecret(pool, difficulty) {
   const catId = pool[rand(pool.length)];
   let list;
   if (catId === CUSTOM_CATEGORY_ID) list = [...customWords];
-  else {
-    list = CATEGORIES[catId].tiers[difficulty] || [];
-    if (!list.length) list = allNames(catId);
-  }
+  else { list = CATEGORIES[catId].tiers[difficulty] || []; if (!list.length) list = allNames(catId); }
   const fresh = list.filter((n) => !recent.includes(n));
   const source = fresh.length ? fresh : list;
   const name = source[rand(source.length)];
@@ -557,8 +492,7 @@ function startGame(cfg) {
 }
 function renderGame() {
   if (!G) return;
-  clearTimer();
-  renderHud();
+  clearTimer(); renderHud();
   const renderers = {
     roll: renderRoll, reveal: renderReveal, clue: renderClue, discussion: renderDiscussion,
     vote: renderVote, tally: renderTally, caught: renderCaught, innocent: renderInnocent,
@@ -569,8 +503,7 @@ function renderGame() {
 function stage(html) { $('#game-stage').innerHTML = `<div class="stage-inner">${html}</div>`; }
 function catLabel(catId) {
   if (catId === CUSTOM_CATEGORY_ID) return '✍️ Custom';
-  const c = CATEGORIES[catId];
-  return `${c.icon} ${c.name}`;
+  const c = CATEGORIES[catId]; return `${c.icon} ${c.name}`;
 }
 function renderHud() {
   const alive = G.roster.filter((p) => p.alive).length;
@@ -584,14 +517,10 @@ function renderHud() {
     <button class="btn btn-ghost small" data-action="quit">✕ Quit</button>`;
 }
 function rollText(el, pool, finalText, done) {
-  const g = G;
-  if (!el || !pool.length) { if (done) done(); return; }
-  g.busy = true;
-  let i = 0;
-  const steps = 14;
+  const g = G; if (!el || !pool.length) { if (done) done(); return; }
+  g.busy = true; let i = 0; const steps = 14;
   const step = () => {
-    if (G !== g) return;
-    i++;
+    if (G !== g) return; i++;
     if (i < steps) { el.textContent = pool[rand(pool.length)]; Sound.play('tick'); setTimeout(step, 45 + i * 18); }
     else { el.textContent = finalText; g.busy = false; if (done) done(); }
   };
@@ -600,11 +529,8 @@ function rollText(el, pool, finalText, done) {
 function renderRoll() {
   const diffLabel = DIFF_BY_ID[G.cfg.difficulty].label;
   let decoys;
-  if (G.secret.category === CUSTOM_CATEGORY_ID) {
-    decoys = customWords.filter((n) => n !== G.secret.name);
-  } else {
-    decoys = allNames(G.secret.category).filter((n) => n !== G.secret.name);
-  }
+  if (G.secret.category === CUSTOM_CATEGORY_ID) decoys = customWords.filter((n) => n !== G.secret.name);
+  else decoys = allNames(G.secret.category).filter((n) => n !== G.secret.name);
   if (!decoys.length) decoys = ['???', '🎲', '🔒'];
   const pool = G.secret.category === CUSTOM_CATEGORY_ID ? [...customWords] : allNames(G.secret.category);
   const source = decoys.length >= 2 ? decoys : pool;
@@ -619,8 +545,7 @@ function renderRoll() {
     </div>`);
   const g = G;
   rollText($('#roll-name'), source, '🔒 SECRET LOCKED', () => {
-    if (G !== g) return;
-    Sound.play('reveal');
+    if (G !== g) return; Sound.play('reveal');
     setTimeout(() => { if (G === g && G.phase === 'roll') { G.phase = 'reveal'; renderGame(); } }, 900);
   });
 }
@@ -692,8 +617,7 @@ function renderReveal() {
       </div>
       <div class="btn-row"><button class="btn btn-primary" id="btn-role-next" data-action="reveal-next" disabled>✅ Got it. Hide & pass on</button></div>
     </div>`);
-  const card = $('#role-card');
-  const btnNext = $('#btn-role-next');
+  const card = $('#role-card'); const btnNext = $('#btn-role-next');
   const open = () => {
     if (card.classList.contains('open')) return;
     card.classList.add('open');
@@ -739,8 +663,7 @@ function spotlightClue() {
   });
 }
 function renderDiscussion() {
-  const cfg = G.cfg;
-  const timerOn = cfg.timer > 0;
+  const cfg = G.cfg; const timerOn = cfg.timer > 0;
   if (timerOn && !G.discEnd) G.discEnd = Date.now() + cfg.timer * 1000;
   G.lastTick = -1;
   const alive = G.roster.filter((p) => p.alive);
@@ -763,22 +686,19 @@ function renderDiscussion() {
 function spotlightDisc() {
   if (G.busy) return;
   const alive = G.roster.filter((p) => p.alive);
-  const pick = alive[rand(alive.length)];
-  const spot = $('#spot');
+  const pick = alive[rand(alive.length)]; const spot = $('#spot');
   rollText(spot, alive.map((p) => p.name), pick.name, () => {
     if (spot && spot.isConnected) spot.innerHTML = `🔦 <b>${esc(pick.name)}</b> is under the spotlight. Defend yourself!`;
   });
 }
 function startCountdown() {
-  const g = G;
-  const total = G.cfg.timer;
+  const g = G; const total = G.cfg.timer;
   const tick = () => {
     if (G !== g || G.phase !== 'discussion') return clearTimer();
     const txt = $('#timer-text'), ring = $('#ring');
     if (!txt || !ring) return clearTimer();
     const left = Math.max(0, Math.ceil((G.discEnd - Date.now()) / 1000));
-    txt.textContent = fmtTime(left);
-    ring.style.setProperty('--p', (left / total) * 100);
+    txt.textContent = fmtTime(left); ring.style.setProperty('--p', (left / total) * 100);
     if (left > 0 && left <= 10 && G.lastTick !== left) { G.lastTick = left; Sound.play('tick'); }
     if (left === 0) {
       clearTimer(); ring.classList.add('done'); Sound.play('alarm');
@@ -786,16 +706,12 @@ function startCountdown() {
       timerId = setTimeout(() => { if (G === g && G.phase === 'discussion') startVoting(null); }, 3000);
     }
   };
-  tick();
-  if (!timerId) timerId = setInterval(tick, 250);
+  tick(); if (!timerId) timerId = setInterval(tick, 250);
 }
 function startVoting(tied) {
-  clearTimer();
-  G.phase = 'vote'; G.tied = tied ? [...tied] : null; G.isRevote = !!tied;
-  G.ballots = {};
-  G.voters = shuffle(G.roster.filter((p) => p.alive).map((p) => p.id));
-  G.voteIdx = 0; G.voteStep = 'pass';
-  renderGame();
+  clearTimer(); G.phase = 'vote'; G.tied = tied ? [...tied] : null; G.isRevote = !!tied;
+  G.ballots = {}; G.voters = shuffle(G.roster.filter((p) => p.alive).map((p) => p.id));
+  G.voteIdx = 0; G.voteStep = 'pass'; renderGame();
 }
 function renderVote() {
   if (G.voteIdx >= G.voters.length) { G.phase = 'tally'; renderGame(); return; }
@@ -921,8 +837,7 @@ function renderGuess() {
   setTimeout(() => { const input = $('#guess-input'); if (input) input.focus(); }, 60);
 }
 function matchesSecret(guess, secret) {
-  const g = norm(guess);
-  if (!g) return false;
+  const g = norm(guess); if (!g) return false;
   if (g === norm(secret)) return true;
   const parts = secret.trim().split(/\s+/);
   const last = parts[parts.length - 1];
@@ -930,8 +845,7 @@ function matchesSecret(guess, secret) {
 }
 function submitGuess(raw) {
   const t = G.roster[G.lastEjected];
-  const guess = String(raw || '').trim();
-  G.lastGuess = guess || '(no guess)';
+  const guess = String(raw || '').trim(); G.lastGuess = guess || '(no guess)';
   if (guess && matchesSecret(guess, G.secret.name)) {
     t.points += POINTS.finalGuess; t.guessed = true;
     endGame('imposters', `${t.name} was exposed, but guessed the secret person correctly!`);
@@ -963,8 +877,7 @@ function nextRound() {
   renderGame();
 }
 function endGame(winner, reason) {
-  clearTimer();
-  G.phase = 'end'; G.winner = winner; G.reason = reason;
+  clearTimer(); G.phase = 'end'; G.winner = winner; G.reason = reason;
   G.roster.forEach((p) => {
     if (winner === 'crew' && p.role === 'crew') p.points += POINTS.crewWin;
     if (winner === 'imposters' && p.role === 'imposter' && p.alive) { p.points += POINTS.escape; p.status = 'escaped'; }
@@ -975,8 +888,7 @@ function endGame(winner, reason) {
   renderGame();
 }
 function recordGame() {
-  if (G.recorded) return;
-  G.recorded = true;
+  if (G.recorded) return; G.recorded = true;
   const impWon = G.winner === 'imposters';
   G.roster.forEach((p) => {
     const key = p.name.trim().toLowerCase();
@@ -1055,7 +967,7 @@ function renderEnd() {
 }
 
 /* =====================================================================
-   ONLINE (PeerJS) ENGINE
+   ONLINE (PeerJS) ENGINE — MULTI-ROUND, NO FINAL GUESS
    ===================================================================== */
 const PEER_PREFIX = 'imposter-arena-v1-';
 const O = {
@@ -1064,6 +976,9 @@ const O = {
   isHost: false, myIndex: -1, roomCode: '', votes: {}, voteCount: 0,
   caughtIndex: -1, myRole: null, mySecret: null, hasVoted: false,
   timerRef: null, discEnd: 0,
+  round: 1, eliminated: [],
+  tieRevote: false, tied: null,
+  phase: 'lobby',
 };
 const genCode = () => {
   const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -1079,6 +994,7 @@ function renderOnlineEntry() {
   $('#online-vote').style.display = 'none';
   $('#online-result').style.display = 'none';
   $('#join-status').textContent = '';
+  O.phase = 'lobby';
 }
 
 function onlineCreate() {
@@ -1087,9 +1003,12 @@ function onlineCreate() {
   if (typeof Peer === 'undefined') return toast('PeerJS failed to load — check internet');
   O.isHost = true; O.myIndex = 0;
   O.roomCode = genCode();
-  O.players = [{ name }];
+  O.players = [{ name, alive: true, role: 'crew', points: 0, correct: 0 }];
   O.conns = [];
   O.votes = {}; O.voteCount = 0;
+  O.round = 1;
+  O.eliminated = [];
+  O.phase = 'lobby';
 
   O.peer = new Peer(PEER_PREFIX + O.roomCode);
   O.peer.on('open', () => {
@@ -1119,7 +1038,7 @@ function onlineCreate() {
           conn.send({ type: 'error', msg: 'Room is full (15 players).' });
           return;
         }
-        O.players.push({ name: data.name, conn });
+        O.players.push({ name: data.name, alive: true, role: 'crew', points: 0, correct: 0 });
         O.conns.push(conn);
         conn.send({ type: 'joined', index: O.players.length - 1, code: O.roomCode });
         broadcastLobby();
@@ -1127,12 +1046,11 @@ function onlineCreate() {
         Sound.play('reveal');
       } else if (data.type === 'vote') {
         const idx = O.conns.indexOf(conn) + 1;
+        if (O.votes[idx] !== undefined) return; // ignore duplicate
         O.votes[idx] = data.target;
         O.voteCount++;
         updateOnlineVoteProgress();
-        if (O.voteCount >= O.players.length) tallyOnlineVotes();
-      } else if (data.type === 'finalGuess') {
-        checkOnlineFinalGuess(data.guess);
+        if (O.voteCount >= O.players.filter((p) => p.alive).length) tallyOnlineVotes();
       }
     });
     conn.on('close', () => {
@@ -1173,7 +1091,9 @@ function renderOnlineSettings() {
 
 function renderOnlineLobby() {
   $('#online-count').textContent = O.players.length;
-  $('#online-players').innerHTML = O.players.map((p, i) => `<span class="chip ${i === O.myIndex ? 'active' : ''}">${i === 0 ? '👑 ' : ''}${esc(p.name)}${i === O.myIndex ? ' (You)' : ''}</span>`).join('');
+  $('#online-players').innerHTML = O.players.map((p, i) =>
+    `<span class="chip ${i === O.myIndex ? 'active' : ''}">${i === 0 ? '👑 ' : ''}${esc(p.name)}${i === O.myIndex ? ' (You)' : ''}</span>`
+  ).join('');
   $('#online-status').textContent = `${O.players.length}/15 players in room`;
   $('#online-start-btn').style.display = O.isHost ? '' : 'none';
 }
@@ -1215,9 +1135,7 @@ function onlineJoin() {
   });
 }
 
-function broadcastOnline(msg) {
-  O.conns.forEach((c) => { if (c.open) c.send(msg); });
-}
+function broadcastOnline(msg) { O.conns.forEach((c) => { if (c.open) c.send(msg); }); }
 function broadcastLobby() {
   const names = O.players.map((p, i) => ({ name: p.name, isHost: i === 0 }));
   broadcastOnline({ type: 'lobby', players: names });
@@ -1233,19 +1151,23 @@ function handleOnlineHostMessage(data) {
   } else if (data.type === 'discussion') {
     startOnlineDiscussion(data.players, data.timer);
   } else if (data.type === 'voteStart') {
-    showOnlineVote(data.players);
+    showOnlineVote(data.players, data.tied);
   } else if (data.type === 'result') {
     showOnlineResult(data);
-  } else if (data.type === 'finalResult') {
-    showOnlineFinalResult(data);
+  } else if (data.type === 'roundNext') {
+    startOnlineDiscussion(data.players, data.timer);
+  } else if (data.type === 'gameEnd') {
+    showOnlineGameEnd(data);
   }
 }
 
 function showOnlineRole(role, secret, cat) {
-  $('#online-role').style.display = '';
+  $('#online-entry').style.display = 'none';
+  $('#online-lobby').style.display = 'none';
   $('#online-discuss').style.display = 'none';
   $('#online-vote').style.display = 'none';
   $('#online-result').style.display = 'none';
+  $('#online-role').style.display = '';
   const box = $('#online-role-box');
   const note = $('#online-role-note');
   if (role === 'imposter') {
@@ -1267,25 +1189,25 @@ function onlineStart() {
   const impCount = O.mode === 'reverse' ? 1 : parseInt(O.mode);
   if (O.players.length <= impCount + 1) return toast('Too few players for this many imposters');
 
-  const cat = O.cat;
-  const diff = O.diff;
+  const cat = O.cat; const diff = O.diff;
   let pool;
   if (cat === CUSTOM_CATEGORY_ID) {
     if (customWords.length < 3) return toast('Add at least 3 custom words first (host setup)');
     pool = [...customWords];
   } else {
     pool = (GAME_DATABASE[cat] && GAME_DATABASE[cat][diff]) || (GAME_DATABASE[cat] && GAME_DATABASE[cat].easy) || [];
-    // Fallback to CATEGORIES tiers if GAME_DATABASE is missing this diff
     if (!pool.length && CATEGORIES[cat]) {
-      const t = CATEGORIES[cat].tiers;
-      pool = t[diff] || t.easy || [];
+      const t = CATEGORIES[cat].tiers; pool = t[diff] || t.easy || [];
     }
   }
   O.secret = pool[rand(pool.length)] || '???';
 
+  // reset players for a fresh game
+  O.players.forEach((p) => { p.alive = true; p.role = 'crew'; p.points = 0; p.correct = 0; });
+  O.round = 1; O.eliminated = []; O.tieRevote = false; O.tied = null;
+
   const idx = O.players.map((_, i) => i);
   for (let i = idx.length - 1; i > 0; i--) { const j = rand(i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
-  O.players.forEach((p) => (p.role = 'crew'));
   O.imposters = [];
 
   if (O.mode === 'reverse') {
@@ -1314,12 +1236,16 @@ function onlineStart() {
 
 function onlineRoleDone() {
   if (O.isHost) {
-    const names = O.players.map((p) => p.name);
-    broadcastOnline({ type: 'discussion', players: names, timer: O.timer });
-    startOnlineDiscussion(names, O.timer);
+    startOnlineRound();
   } else {
     $('#online-role-note').textContent = 'Role hidden. Waiting for host…';
   }
+}
+
+function startOnlineRound() {
+  const names = O.players.filter((p) => p.alive).map((p) => p.name);
+  broadcastOnline({ type: 'discussion', players: names, timer: O.timer, round: O.round });
+  startOnlineDiscussion(names, O.timer);
 }
 
 function startOnlineDiscussion(names, timer) {
@@ -1330,7 +1256,9 @@ function startOnlineDiscussion(names, timer) {
   $('#online-result').style.display = 'none';
   $('#online-discuss').style.display = '';
 
-  $('#online-disc-list').innerHTML = names.map((n, i) => `<span class="chip ${i === O.myIndex ? 'active' : ''}">${esc(n)}${i === O.myIndex ? ' (You)' : ''}</span>`).join('');
+  $('#online-disc-list').innerHTML = names.map((n, i) =>
+    `<span class="chip ${i === O.myIndex ? 'active' : ''}">${esc(n)}${i === O.myIndex ? ' (You)' : ''}</span>`
+  ).join('');
   $('#online-host-vote-row').style.display = O.isHost ? '' : 'none';
   $('#online-disc-wait').style.display = O.isHost ? 'none' : '';
 
@@ -1349,20 +1277,24 @@ function onlineStartVote() {
   if (!O.isHost) return;
   clearInterval(O.timerRef);
   O.votes = {}; O.voteCount = 0;
-  const names = O.players.map((p) => p.name);
-  broadcastOnline({ type: 'voteStart', players: names });
-  showOnlineVote(names);
+  O.tieRevote = false; O.tied = null;
+  const names = O.players.filter((p) => p.alive).map((p) => p.name);
+  broadcastOnline({ type: 'voteStart', players: names, tied: null });
+  showOnlineVote(names, null);
   Sound.play('alarm');
 }
 
-function showOnlineVote(names) {
+function showOnlineVote(names, tied) {
   $('#online-discuss').style.display = 'none';
   $('#online-vote').style.display = '';
   O.hasVoted = false;
+  O.tieRevote = !!tied;
+  O.tied = tied ? [...tied] : null;
   const grid = $('#online-vote-grid');
   grid.innerHTML = '';
   names.forEach((n, i) => {
     if (i === O.myIndex) return;
+    if (tied && !tied.includes(i)) return;
     const b = document.createElement('button');
     b.className = 'vote-btn';
     b.innerHTML = `<span class="avatar">${esc(n.charAt(0))}</span><span>${esc(n)}</span>`;
@@ -1375,7 +1307,7 @@ function showOnlineVote(names) {
       if (O.isHost) {
         O.votes[0] = i; O.voteCount++;
         updateOnlineVoteProgress();
-        if (O.voteCount >= O.players.length) tallyOnlineVotes();
+        if (O.voteCount >= O.players.filter((p) => p.alive).length) tallyOnlineVotes();
       } else {
         O.hostConn.send({ type: 'vote', target: i });
         $('#online-vote-progress').textContent = 'Vote sent! Waiting for others…';
@@ -1387,29 +1319,57 @@ function showOnlineVote(names) {
 }
 
 function updateOnlineVoteProgress() {
-  $('#online-vote-progress').textContent = `Votes in: ${O.voteCount}/${O.players.length}`;
+  $('#online-vote-progress').textContent = `Votes in: ${O.voteCount}/${O.players.filter((p) => p.alive).length}`;
 }
 
 function tallyOnlineVotes() {
   clearInterval(O.timerRef);
+  const alivePlayers = O.players.map((p, i) => ({ p, i })).filter((x) => x.p.alive);
   const counts = {};
+  alivePlayers.forEach(({ i }) => { counts[i] = 0; });
   Object.values(O.votes).forEach((v) => { counts[v] = (counts[v] || 0) + 1; });
-  let max = 0, tied = [];
-  for (const [idx, c] of Object.entries(counts)) {
-    if (c > max) { max = c; tied = [parseInt(idx)]; }
-    else if (c === max) tied.push(parseInt(idx));
+
+  const entries = Object.entries(counts).map(([i, n]) => ({ i: parseInt(i), n })).sort((a, b) => b.n - a.n);
+  const max = entries[0]?.n || 0;
+  const tied = entries.filter((e) => e.n === max).map((e) => e.i);
+
+  if (tied.length > 1 && !O.tieRevote) {
+    // Start revote between tied players
+    O.tieRevote = true; O.tied = [...tied];
+    O.votes = {}; O.voteCount = 0;
+    const tiedNames = O.players.filter((p, i) => p.alive && tied.includes(i)).map((p) => p.name);
+    broadcastOnline({ type: 'voteStart', players: alivePlayers.map((x) => x.p.name), tied });
+    showOnlineVote(alivePlayers.map((x) => x.p.name), tied);
+    toast(`🤝 Tie! Revote between ${tiedNames.join(' & ')}`);
+    return;
+  }
+  if (tied.length > 1 && O.tieRevote) {
+    toast('🎲 Still tied. Fate decides.');
   }
   const suspected = tied[rand(tied.length)];
   const isImp = O.imposters.includes(suspected);
   O.caughtIndex = suspected;
+  O.players[suspected].alive = false;
+  O.eliminated.push(suspected);
+
+  // Score the round
+  Object.entries(O.votes).forEach(([vid, tid]) => {
+    const vi = parseInt(vid);
+    if (O.players[vi] && O.players[vi].role === 'crew' && O.players[parseInt(tid)].role === 'imposter') {
+      O.players[vi].points += POINTS.correctVote;
+      O.players[vi].correct++;
+    }
+  });
+
   const result = {
     type: 'result',
-    suspectedName: O.players[suspected].name,
     suspectedIndex: suspected,
+    suspectedName: O.players[suspected].name,
     isImposter: isImp,
     imposterNames: O.imposters.map((i) => O.players[i].name),
     secret: O.secret,
     tied: tied.length > 1,
+    round: O.round,
   };
   broadcastOnline(result);
   showOnlineResult(result);
@@ -1424,74 +1384,82 @@ function showOnlineResult(data) {
   const actions = $('#online-res-actions');
   const rematchBtn = $('#online-rematch-btn');
   const wait = $('#online-res-wait');
-  const tieNote = data.tied ? '<p class="muted small">(Vote tied — random pick among tied players)</p>' : '';
+  const tieNote = data.tied ? '<p class="muted small">(Vote was tied — resolved)</p>' : '';
 
   if (data.isImposter) {
-    title.textContent = '🎉 IMPOSTER CAUGHT!';
-    body.innerHTML = `<p><b>${esc(data.suspectedName)}</b> was an Imposter!</p>${tieNote}<p>The Imposter gets ONE guess to steal victory.</p>`;
-    if (O.myIndex === data.suspectedIndex) {
-      guessBox.style.display = '';
-      $('#online-guess-input').value = '';
-    } else {
-      guessBox.style.display = 'none';
-      body.innerHTML += '<p class="muted small">Waiting for the imposter\'s final guess…</p>';
-    }
-    actions.style.display = 'none';
+    title.textContent = '🚨 IMPOSTER CAUGHT!';
+    body.innerHTML = `<p><b>${esc(data.suspectedName)}</b> was an Imposter — no final guess!</p>${tieNote}<p>Next round will follow if imposters remain.</p>`;
   } else {
-    title.textContent = '👽 IMPOSTER ESCAPED!';
-    body.innerHTML = `<p><b>${esc(data.suspectedName)}</b> was innocent!</p>${tieNote}<p>Real imposter(s): <b>${esc(data.imposterNames.join(', '))}</b></p><p>Secret: <b>${esc(data.secret)}</b></p>`;
-    guessBox.style.display = 'none';
-    actions.style.display = '';
-    rematchBtn.style.display = O.isHost ? '' : 'none';
-    wait.style.display = O.isHost ? 'none' : '';
-    confetti(140);
+    title.textContent = '😬 INNOCENT VOTED OUT';
+    body.innerHTML = `<p><b>${esc(data.suspectedName)}</b> was innocent!</p>${tieNote}<p>Secret: <b>${esc(data.secret)}</b></p>`;
   }
+  guessBox.style.display = 'none';
+  actions.style.display = '';
+  rematchBtn.style.display = 'none';
+  wait.style.display = O.isHost ? 'none' : '';
+
+  // Host decides next phase
+  if (O.isHost) {
+    const btnRow = actions;
+    btnRow.innerHTML = `<button class="btn btn-primary glow" data-action="online-continue">➡️ Continue</button>`;
+  }
+  Sound.play(data.isImposter ? 'caught' : 'alarm');
 }
 
-function onlineGuess() {
-  const guess = $('#online-guess-input').value.trim();
-  if (!guess) return;
-  if (O.isHost) checkOnlineFinalGuess(guess);
-  else O.hostConn.send({ type: 'finalGuess', guess });
+function onlineContinue() {
+  if (!O.isHost) return;
+  const impAlive = O.players.filter((p) => p.alive && p.role === 'imposter').length;
+  const crewAlive = O.players.filter((p) => p.alive && p.role === 'crew').length;
+
+  if (impAlive === 0) {
+    const data = { type: 'gameEnd', winner: 'crew', reason: 'Every imposter has been exposed!', secret: O.secret, imposters: O.imposters.map((i) => O.players[i].name) };
+    broadcastOnline(data); showOnlineGameEnd(data); return;
+  }
+  if (impAlive >= crewAlive) {
+    const data = { type: 'gameEnd', winner: 'imposters', reason: 'Imposters now equal or outnumber the crew!', secret: O.secret, imposters: O.imposters.map((i) => O.players[i].name) };
+    broadcastOnline(data); showOnlineGameEnd(data); return;
+  }
+  // Next round
+  O.round++;
+  O.votes = {}; O.voteCount = 0;
+  O.tieRevote = false; O.tied = null;
+  startOnlineRound();
 }
 
-function checkOnlineFinalGuess(guess) {
-  const ok = matchesSecret(guess, O.secret);
-  const result = {
-    type: 'finalResult', imposterWon: ok, secret: O.secret,
-    guesserName: O.players[O.caughtIndex].name,
-  };
-  broadcastOnline(result);
-  showOnlineFinalResult(result);
-}
-
-function showOnlineFinalResult(data) {
+function showOnlineGameEnd(data) {
+  $('#online-vote').style.display = 'none';
   $('#online-guess-box').style.display = 'none';
-  $('#online-res-actions').style.display = '';
-  $('#online-rematch-btn').style.display = O.isHost ? '' : 'none';
-  $('#online-res-wait').style.display = O.isHost ? 'none' : '';
+  $('#online-result').style.display = '';
+  const crewWin = data.winner === 'crew';
   const title = $('#online-res-title');
   const body = $('#online-res-body');
-  if (data.imposterWon) {
-    title.textContent = '🏆 IMPOSTER STEALS VICTORY!';
-    body.innerHTML = `<p><b>${esc(data.guesserName)}</b> guessed it: <b>${esc(data.secret)}</b></p><p>Imposter wins!</p>`;
-  } else {
-    title.textContent = '🛡️ CREW WINS!';
-    body.innerHTML = `<p>The guess was wrong!</p><p>Secret: <b>${esc(data.secret)}</b></p><p>Crew defended the arena!</p>`;
-  }
+  const actions = $('#online-res-actions');
+  const rematchBtn = $('#online-rematch-btn');
+  const wait = $('#online-res-wait');
+  title.textContent = crewWin ? '🛡️ CREW WINS!' : '🕵️ IMPOSTERS WIN!';
+  body.innerHTML = `<p>${esc(data.reason)}</p><p>Secret: <b>${esc(data.secret)}</b></p><p>Imposter(s): <b>${esc(data.imposters.join(', '))}</b></p>`;
+  actions.style.display = '';
+  actions.innerHTML = `
+    <button class="btn btn-primary glow" id="online-rematch-btn" data-action="online-rematch">🔁 Rematch</button>
+    <button class="btn btn-ghost" data-action="online-leave">🏠 Home</button>
+  `;
+  rematchBtn.style.display = O.isHost ? '' : 'none';
+  $('#online-rematch-btn').style.display = O.isHost ? '' : 'none';
+  wait.style.display = O.isHost ? 'none' : '';
   confetti(150);
+  Sound.play(crewWin ? 'win' : 'lose');
 }
 
 function onlineRematch() {
   if (!O.isHost) return;
   O.votes = {}; O.voteCount = 0;
+  O.round = 1; O.eliminated = []; O.tieRevote = false; O.tied = null;
   onlineStart();
 }
 
 function onlineCopy() {
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(O.roomCode).then(() => toast('📋 Code copied')).catch(() => {});
-  } else toast(O.roomCode);
+  if (navigator.clipboard) navigator.clipboard.writeText(O.roomCode).then(() => toast('📋 Code copied')).catch(() => {});
+  else toast(O.roomCode);
 }
 
 function onlineLeave() {
@@ -1499,6 +1467,8 @@ function onlineLeave() {
   if (O.peer) { try { O.peer.destroy(); } catch (e) {} O.peer = null; }
   O.hostConn = null; O.conns = [];
   O.players = []; O.myIndex = -1; O.isHost = false;
+  O.round = 1; O.eliminated = []; O.votes = {}; O.voteCount = 0;
+  O.tieRevote = false; O.tied = null;
   renderOnlineEntry();
   show('online');
   setTheme('default');
@@ -1541,12 +1511,8 @@ function drawConfetti() {
    ACTIONS & EVENTS
    ===================================================================== */
 const actions = {
-  'toggle-sound': toggleSound,
-  'open-howto': openHowTo,
-  'close-howto': closeHowTo,
-  'reset-scores': resetScores,
-  'add-player': addPlayer,
-  'shuffle-names': shuffleNames,
+  'toggle-sound': toggleSound, 'open-howto': openHowTo, 'close-howto': closeHowTo,
+  'reset-scores': resetScores, 'add-player': addPlayer, 'shuffle-names': shuffleNames,
   'start-setup': startFromSetup,
   quit: () => { if (confirm('Quit this game? Progress will be lost.')) { leaveGame(); show('setup'); } },
   'reveal-ready': () => { G.revealStep = 'card'; G.seen = false; renderGame(); },
@@ -1570,21 +1536,14 @@ const actions = {
   'to-setup': () => { leaveGame(); show('setup'); },
   'to-home': () => { leaveGame(); show('home'); },
 
-  // Custom words
   'custom-save': () => saveCustomFromInput('#custom-words-input'),
   'custom-clear': clearCustomWords,
   'online-custom-save': () => saveCustomFromInput('#online-custom-words'),
   'online-custom-clear': clearCustomWords,
 
-  // Online
-  'online-create': onlineCreate,
-  'online-join': onlineJoin,
-  'online-copy': onlineCopy,
-  'online-leave': onlineLeave,
-  'online-start': onlineStart,
-  'online-role-done': onlineRoleDone,
-  'online-start-vote': onlineStartVote,
-  'online-guess': onlineGuess,
+  'online-create': onlineCreate, 'online-join': onlineJoin, 'online-copy': onlineCopy,
+  'online-leave': onlineLeave, 'online-start': onlineStart, 'online-role-done': onlineRoleDone,
+  'online-start-vote': onlineStartVote, 'online-continue': onlineContinue,
   'online-rematch': onlineRematch,
 };
 
@@ -1634,7 +1593,6 @@ function onChange(e) {
 function onKey(e) {
   if (e.key === 'Escape') closeHowTo();
   if (e.key === 'Enter' && e.target.id === 'guess-input') actions['guess-lock']();
-  if (e.key === 'Enter' && e.target.id === 'online-guess-input') actions['online-guess']();
   if (e.key === 'Enter' && e.target.closest && e.target.closest('#player-list')) { e.preventDefault(); addPlayer(); }
 }
 
