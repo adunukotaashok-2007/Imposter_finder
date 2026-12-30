@@ -1,7 +1,7 @@
 /* =====================================================================
    IMPOSTER ARENA — GAME ENGINE & UI
    Offline 1-phone + Online multi-phone (PeerJS) + Custom Words
-   + Online multi-round (no final guess)
+   + Online multi-round (no final guess) + client role sync fix
    ===================================================================== */
 import {
   CATEGORIES, DIFFICULTIES, GAME_MODES, GAME_DATABASE,
@@ -985,10 +985,14 @@ const genCode = () => {
   let c = ''; for (let i = 0; i < 4; i++) c += L[rand(L.length)];
   return c;
 };
+function getAliveList() {
+  return O.players.map((p, i) => ({ name: p.name, i })).filter((x) => O.players[x.i].alive);
+}
 
 function renderOnlineEntry() {
   $('#online-entry').style.display = '';
   $('#online-lobby').style.display = 'none';
+  $('#online-host-settings').style.display = 'none';
   $('#online-role').style.display = 'none';
   $('#online-discuss').style.display = 'none';
   $('#online-vote').style.display = 'none';
@@ -1003,7 +1007,7 @@ function onlineCreate() {
   if (typeof Peer === 'undefined') return toast('PeerJS failed to load — check internet');
   O.isHost = true; O.myIndex = 0;
   O.roomCode = genCode();
-  O.players = [{ name, alive: true, role: 'crew', points: 0, correct: 0 }];
+  O.players = [{ name, conn: null, alive: true, role: 'crew', points: 0, correct: 0 }];
   O.conns = [];
   O.votes = {}; O.voteCount = 0;
   O.round = 1;
@@ -1038,7 +1042,7 @@ function onlineCreate() {
           conn.send({ type: 'error', msg: 'Room is full (15 players).' });
           return;
         }
-        O.players.push({ name: data.name, alive: true, role: 'crew', points: 0, correct: 0 });
+        O.players.push({ name: data.name, conn, alive: true, role: 'crew', points: 0, correct: 0 });
         O.conns.push(conn);
         conn.send({ type: 'joined', index: O.players.length - 1, code: O.roomCode });
         broadcastLobby();
@@ -1046,7 +1050,7 @@ function onlineCreate() {
         Sound.play('reveal');
       } else if (data.type === 'vote') {
         const idx = O.conns.indexOf(conn) + 1;
-        if (O.votes[idx] !== undefined) return; // ignore duplicate
+        if (O.votes[idx] !== undefined) return;
         O.votes[idx] = data.target;
         O.voteCount++;
         updateOnlineVoteProgress();
@@ -1123,6 +1127,7 @@ function onlineJoin() {
         $('#online-lobby').style.display = '';
         $('#room-code-display').textContent = O.roomCode;
         $('#online-start-btn').style.display = 'none';
+        renderOnlineSettings();
         renderOnlineLobby();
         Sound.play('reveal');
       } else handleOnlineHostMessage(data);
@@ -1151,11 +1156,9 @@ function handleOnlineHostMessage(data) {
   } else if (data.type === 'discussion') {
     startOnlineDiscussion(data.players, data.timer);
   } else if (data.type === 'voteStart') {
-    showOnlineVote(data.players, data.tied);
+    showOnlineVote(data.alive, data.tied);
   } else if (data.type === 'result') {
     showOnlineResult(data);
-  } else if (data.type === 'roundNext') {
-    startOnlineDiscussion(data.players, data.timer);
   } else if (data.type === 'gameEnd') {
     showOnlineGameEnd(data);
   }
@@ -1202,7 +1205,6 @@ function onlineStart() {
   }
   O.secret = pool[rand(pool.length)] || '???';
 
-  // reset players for a fresh game
   O.players.forEach((p) => { p.alive = true; p.role = 'crew'; p.points = 0; p.correct = 0; });
   O.round = 1; O.eliminated = []; O.tieRevote = false; O.tied = null;
 
@@ -1221,11 +1223,13 @@ function onlineStart() {
     }
   }
 
+  // Send role to every client — use p.conn or fallback O.conns[i-1]
   O.players.forEach((p, i) => {
     if (i === 0) return;
     const msg = { type: 'role', role: p.role, cat };
     if (p.role === 'crew') msg.secret = O.secret;
-    if (p.conn && p.conn.open) p.conn.send(msg);
+    const conn = p.conn || O.conns[i - 1];
+    if (conn && conn.open) conn.send(msg);
   });
 
   O.myRole = O.players[0].role;
@@ -1243,7 +1247,8 @@ function onlineRoleDone() {
 }
 
 function startOnlineRound() {
-  const names = O.players.filter((p) => p.alive).map((p) => p.name);
+  const alive = getAliveList();
+  const names = alive.map((x) => x.name);
   broadcastOnline({ type: 'discussion', players: names, timer: O.timer, round: O.round });
   startOnlineDiscussion(names, O.timer);
 }
@@ -1256,8 +1261,9 @@ function startOnlineDiscussion(names, timer) {
   $('#online-result').style.display = 'none';
   $('#online-discuss').style.display = '';
 
-  $('#online-disc-list').innerHTML = names.map((n, i) =>
-    `<span class="chip ${i === O.myIndex ? 'active' : ''}">${esc(n)}${i === O.myIndex ? ' (You)' : ''}</span>`
+  const myName = O.players[O.myIndex] ? O.players[O.myIndex].name : '';
+  $('#online-disc-list').innerHTML = names.map((n) =>
+    `<span class="chip ${n === myName ? 'active' : ''}">${esc(n)}${n === myName ? ' (You)' : ''}</span>`
   ).join('');
   $('#online-host-vote-row').style.display = O.isHost ? '' : 'none';
   $('#online-disc-wait').style.display = O.isHost ? 'none' : '';
@@ -1278,13 +1284,13 @@ function onlineStartVote() {
   clearInterval(O.timerRef);
   O.votes = {}; O.voteCount = 0;
   O.tieRevote = false; O.tied = null;
-  const names = O.players.filter((p) => p.alive).map((p) => p.name);
-  broadcastOnline({ type: 'voteStart', players: names, tied: null });
-  showOnlineVote(names, null);
+  const alive = getAliveList();
+  broadcastOnline({ type: 'voteStart', alive, tied: null });
+  showOnlineVote(alive, null);
   Sound.play('alarm');
 }
 
-function showOnlineVote(names, tied) {
+function showOnlineVote(alive, tied) {
   $('#online-discuss').style.display = 'none';
   $('#online-vote').style.display = '';
   O.hasVoted = false;
@@ -1292,8 +1298,12 @@ function showOnlineVote(names, tied) {
   O.tied = tied ? [...tied] : null;
   const grid = $('#online-vote-grid');
   grid.innerHTML = '';
-  names.forEach((n, i) => {
-    if (i === O.myIndex) return;
+  const myIdx = O.myIndex;
+
+  alive.forEach((item) => {
+    const i = item.i;
+    const n = item.name;
+    if (i === myIdx) return;
     if (tied && !tied.includes(i)) return;
     const b = document.createElement('button');
     b.className = 'vote-btn';
@@ -1334,12 +1344,12 @@ function tallyOnlineVotes() {
   const tied = entries.filter((e) => e.n === max).map((e) => e.i);
 
   if (tied.length > 1 && !O.tieRevote) {
-    // Start revote between tied players
     O.tieRevote = true; O.tied = [...tied];
     O.votes = {}; O.voteCount = 0;
+    const alive = getAliveList();
     const tiedNames = O.players.filter((p, i) => p.alive && tied.includes(i)).map((p) => p.name);
-    broadcastOnline({ type: 'voteStart', players: alivePlayers.map((x) => x.p.name), tied });
-    showOnlineVote(alivePlayers.map((x) => x.p.name), tied);
+    broadcastOnline({ type: 'voteStart', alive, tied });
+    showOnlineVote(alive, tied);
     toast(`🤝 Tie! Revote between ${tiedNames.join(' & ')}`);
     return;
   }
@@ -1352,7 +1362,6 @@ function tallyOnlineVotes() {
   O.players[suspected].alive = false;
   O.eliminated.push(suspected);
 
-  // Score the round
   Object.entries(O.votes).forEach(([vid, tid]) => {
     const vi = parseInt(vid);
     if (O.players[vi] && O.players[vi].role === 'crew' && O.players[parseInt(tid)].role === 'imposter') {
@@ -1382,26 +1391,22 @@ function showOnlineResult(data) {
   const body = $('#online-res-body');
   const guessBox = $('#online-guess-box');
   const actions = $('#online-res-actions');
-  const rematchBtn = $('#online-rematch-btn');
   const wait = $('#online-res-wait');
   const tieNote = data.tied ? '<p class="muted small">(Vote was tied — resolved)</p>' : '';
 
   if (data.isImposter) {
     title.textContent = '🚨 IMPOSTER CAUGHT!';
-    body.innerHTML = `<p><b>${esc(data.suspectedName)}</b> was an Imposter — no final guess!</p>${tieNote}<p>Next round will follow if imposters remain.</p>`;
+    body.innerHTML = `<p><b>${esc(data.suspectedName)}</b> was an Imposter — no final guess!</p>${tieNote}<p>Next round follows if imposters remain.</p>`;
   } else {
     title.textContent = '😬 INNOCENT VOTED OUT';
     body.innerHTML = `<p><b>${esc(data.suspectedName)}</b> was innocent!</p>${tieNote}<p>Secret: <b>${esc(data.secret)}</b></p>`;
   }
   guessBox.style.display = 'none';
-  actions.style.display = '';
-  rematchBtn.style.display = 'none';
+  actions.style.display = O.isHost ? '' : 'none';
   wait.style.display = O.isHost ? 'none' : '';
 
-  // Host decides next phase
   if (O.isHost) {
-    const btnRow = actions;
-    btnRow.innerHTML = `<button class="btn btn-primary glow" data-action="online-continue">➡️ Continue</button>`;
+    actions.innerHTML = `<button class="btn btn-primary glow" data-action="online-continue">➡️ Continue</button>`;
   }
   Sound.play(data.isImposter ? 'caught' : 'alarm');
 }
@@ -1419,7 +1424,6 @@ function onlineContinue() {
     const data = { type: 'gameEnd', winner: 'imposters', reason: 'Imposters now equal or outnumber the crew!', secret: O.secret, imposters: O.imposters.map((i) => O.players[i].name) };
     broadcastOnline(data); showOnlineGameEnd(data); return;
   }
-  // Next round
   O.round++;
   O.votes = {}; O.voteCount = 0;
   O.tieRevote = false; O.tied = null;
@@ -1434,7 +1438,6 @@ function showOnlineGameEnd(data) {
   const title = $('#online-res-title');
   const body = $('#online-res-body');
   const actions = $('#online-res-actions');
-  const rematchBtn = $('#online-rematch-btn');
   const wait = $('#online-res-wait');
   title.textContent = crewWin ? '🛡️ CREW WINS!' : '🕵️ IMPOSTERS WIN!';
   body.innerHTML = `<p>${esc(data.reason)}</p><p>Secret: <b>${esc(data.secret)}</b></p><p>Imposter(s): <b>${esc(data.imposters.join(', '))}</b></p>`;
@@ -1443,9 +1446,13 @@ function showOnlineGameEnd(data) {
     <button class="btn btn-primary glow" id="online-rematch-btn" data-action="online-rematch">🔁 Rematch</button>
     <button class="btn btn-ghost" data-action="online-leave">🏠 Home</button>
   `;
-  rematchBtn.style.display = O.isHost ? '' : 'none';
-  $('#online-rematch-btn').style.display = O.isHost ? '' : 'none';
-  wait.style.display = O.isHost ? 'none' : '';
+  if (O.isHost) {
+    wait.style.display = 'none';
+  } else {
+    wait.style.display = '';
+    const rb = $('#online-rematch-btn');
+    if (rb) rb.style.display = 'none';
+  }
   confetti(150);
   Sound.play(crewWin ? 'win' : 'lose');
 }
