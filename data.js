@@ -1,5 +1,6 @@
 /* =====================================================================
-   IMPOSTER ARENA — DATABASE (offline + online + custom words)
+   IMPOSTER ARENA — DATABASE (Naruto, Cricket, Tollywood, Bollywood,
+   Pan India, TFI, Hollywood + Custom Words)
    ===================================================================== */
 
 export const CUSTOM_CATEGORY_ID = 'custom';
@@ -54,6 +55,7 @@ export const CATEGORIES = {
       ],
     },
   },
+
   cricket: {
     id: 'cricket', name: 'Cricket', icon: '🏏', tagline: 'Stadium Legends',
     hint: 'A cricketer who played at the international level',
@@ -104,6 +106,7 @@ export const CATEGORIES = {
       ],
     },
   },
+
   tollywood: {
     id: 'tollywood', name: 'Tollywood', icon: '🎬', tagline: 'Telugu Cinema',
     hint: 'A star or director of Telugu cinema',
@@ -157,8 +160,236 @@ export const CATEGORIES = {
       ],
     },
   },
+
+  /* ================= NEW: BOLLYWOOD ================= */
+  bollywood: {
+    id: 'bollywood', name: 'Bollywood', icon: '🎥', tagline: 'Hindi Cinema',
+    hint: 'A star or director of Hindi cinema',
+    tiers: {
+      easy: [
+        "Shah Rukh Khan", "Salman Khan", "Aamir Khan", "Amitabh Bachchan",
+        "Akshay Kumar", "Ajay Devgn", "Hrithik Roshan", "Ranbir Kapoor",
+        "Ranveer Singh", "Shahid Kapoor", "Varun Dhawan", "Tiger Shroff",
+        "Deepika Padukone", "Alia Bhatt", "Priyanka Chopra", "Katrina Kaif",
+        "Kareena Kapoor", "Anushka Sharma", "Kriti Sanon", "Kiara Advani",
+        "Madhuri Dixit", "Sridevi", "Raj Kapoor", "Dilip Kumar",
+        "Rajesh Khanna", "Dev Anand", "Karan Johar", "Sanjay Leela Bhansali",
+        "Rohit Shetty", "Farhan Akhtar"
+      ],
+      medium: [
+        "Saif Ali Khan", "Abhishek Bachchan", "John Abraham", "Arjun Kapoor",
+        "Siddharth Malhotra", "Aditya Roy Kapur", "Vicky Kaushal",
+        "Ayushmann Khurrana", "Rajkummar Rao", "Kartik Aaryan",
+        "Sunny Deol", "Bobby Deol", "Anil Kapoor", "Sanjay Dutt", "Jackie Shroff",
+        "Nawazuddin Siddiqui", "Pankaj Tripathi", "Manoj Bajpayee",
+        "Irrfan Khan", "Kay Kay Menon", "Sharman Joshi", "Aftab Shivdasani",
+        "Rani Mukerji", "Preity Zinta", "Juhi Chawla", "Kajol", "Tabu",
+        "Vidya Balan", "Kangana Ranaut", "Sonam Kapoor", "Sonakshi Sinha",
+        "Jacqueline Fernandez", "Nargis Fakhri", "Disha Patani", "Janhvi Kapoor",
+        "Ananya Panday", "Sara Ali Khan", "Tara Sutaria", "Nushrratt Bharuccha",
+        "Rajkumar Hirani", "Zoya Akhtar", "Anurag Kashyap", "Vishal Bhardwaj",
+        "Imtiaz Ali", "Kabir Khan", "Siddharth Anand", "Ali Abbas Zafar"
+      ],
+      hard: [
+        "Randeep Hooda", "Jitendra Kumar", "Vijay Varma", "Dhairya Karwa",
+        "Sobhita Dhulipala", "Radhika Apte", "Taapsee Pannu", "Bhumi Pednekar",
+        "Neena Gupta", "Shabana Azmi", "Ratna Pathak Shah", "Dimple Kapadia",
+        "Rekha", "Hema Malini", "Jaya Bachchan", "Sharmila Tagore", "Moushumi Chatterjee",
+        "Farida Jalal", "Archana Puran Singh", "Razak Khan", "Paresh Rawal",
+        "Rajpal Yadav", "Vijay Raaz", "Boman Irani", "Arshad Warsi", "Chunky Panday",
+        "Shakti Kapoor", "Kader Khan", "Amrish Puri", "Om Puri", "Naseeruddin Shah",
+        "Ashutosh Rana", "Mukesh Tiwari", "Asrani", "Amit Sadh", "Angad Bedi",
+        "Rohit Saraf", "Ishaan Khatter", "Sanya Malhotra", "Fatima Sana Shaikh",
+        "Shraddha Kapoor", "Ayesha Takia", "Konkona Sen Sharma"
+      ],
+      expert: [
+        "Nitin Mukesh", "Sushant Singh Rajput", "Rajkummar Rao", "Vikrant Massey",
+        "Pratik Gandhi", "Abhishek Banerjee", "Jaideep Ahlawat", "Adarsh Gourav",
+        "Rohit Saraf", "Rasha Thadani", "Ibrahim Ali Khan", "Khushi Kapoor",
+        "Shanaya Kapoor", "Suhana Khan", "Agastya Nanda", "Vedang Raina",
+        "Mrunal Thakur", "Pooja Hegde", "Rakul Preet Singh", "Sonu Sood",
+        "Rana Daggubati", "Prithviraj Sukumaran", "Dhanush", "Vijay Setupathi",
+        "Fahadh Faasil", "Nithya Menen", "Sai Pallavi"
+      ],
+    },
+  },
+
+  /* ================= NEW: PAN INDIA MOVIES ================= */
+  panindia: {
+    id: 'panindia', name: 'Pan India Movies', icon: '🎬', tagline: 'Pan-Indian Blockbusters',
+    hint: 'A pan-Indian film, character or filmmaker',
+    tiers: {
+      easy: [
+        "Baahubali", "RRR", "KGF", "Kantara", "Pushpa", "Salaar",
+        "Pathaan", "Jawan", "Animal", "Devara", "Kalki 2898 AD",
+        "Vikram", "Ponniyin Selvan", "Leo", "Jailer",
+        "Rajinikanth", "Kamal Haasan", "Prabhas", "Allu Arjun",
+        "Yash", "Rishab Shetty", "Ajith Kumar", "Suriya"
+      ],
+      medium: [
+        "Ponniyin Selvan", "Ponniyin Selvan 2", "Kantara", "777 Charlie",
+        "Vikram Vedha", "Master", "Beast", "Coolie", "Indian 2",
+        "KGF Chapter 2", "Pushpa 2", "Devara Part 1", "Salaar Part 1",
+        "Kalki 2898 AD", "Baahubali 2", "RRR", "Vikram", "Jailer",
+        "Vijay", "Rajinikanth", "Kamal Haasan", "Dhanush",
+        "Suriya", "Ajith Kumar", "Prithviraj Sukumaran", "Mohanlal",
+        "Fahadh Faasil", "Nayanthara", "Sai Pallavi", "Samantha",
+        "Keerthy Suresh", "Trisha", "Rashmika Mandanna", "Pooja Hegde"
+      ],
+      hard: [
+        "Vikrant Rona", "Ugramm", "Salaar Part 1", "Salaar: Cease Fire",
+        "Jailer", "Leo", "Vettaiyan", "Kanguva", "Amaran",
+        "Rocketry", "Soorarai Pottru", "The Family Man", "Asuran",
+        "Karnan", "Pariyerum Perumal", "Jai Bhim", "Vada Chennai",
+        "Maharaja", "Bramayugam", "Manjummel Boys", "2018",
+        "Nayattu", "Minnal Murali", "Anuja", "Malayankunju",
+        "Ponniyin Selvan", "Vikram", "Jailer", "Vettaiyan", "Amaran",
+        "Sivakarthikeyan", "Vishal", "Arya", "Jayam Ravi", "R. Madhavan",
+        "Siddharth", "Karthi", "Jiiva", "Bobby Deol", "Prakash Raj"
+      ],
+      expert: [
+        "Kaithi", "Vikram", "Leo", "Jailer", "Kanguva", "Vettaiyan",
+        "Salaar Part 1", "Devara Part 1", "Kalki 2898 AD", "Pushpa 2",
+        "Animal", "Baahubali", "RRR", "KGF Chapter 1", "KGF Chapter 2",
+        "Ponniyin Selvan", "Vikram Vedha", "Master", "Beast",
+        "Indian 2", "Coolie", "Thug Life", "Vikram 2",
+        "Amaran", "Ponniyin Selvan 2", "Soorarai Pottru", "Asuran",
+        "Karnan", "Maharaja", "Manjummel Boys", "Bramayugam",
+        "Malaikottai Vaaliban", "Barroz", "Marco", "Vikrant Rona",
+        "Ugramm", "Ayyappanum Koshiyum", "Minnal Murali", "Jai Bhim",
+        "Vada Chennai", "Pariyerum Perumal", "Kaithi", "Vikram Vedha"
+      ],
+    },
+  },
+
+  /* ================= NEW: TFI MOVIES ================= */
+  tfi: {
+    id: 'tfi', name: 'TFI Movies', icon: '🌟', tagline: 'Telugu Film Industry',
+    hint: 'A Telugu film, actor or filmmaker',
+    tiers: {
+      easy: [
+        "RRR", "Baahubali", "Baahubali 2", "Pushpa", "Pushpa 2",
+        "Kalki 2898 AD", "Salaar Part 1", "Devara Part 1", "Animal",
+        "Arjun Reddy", "Geetha Govindam", "Ala Vaikunthapurramuloo",
+        "Jersey", "Kshanam", "Eega", "Magadheera", "Sye",
+        "Nenokkadine", "1 Nenokkadine", "Chatrapathi", "Vikramarkudu",
+        "Aravinda Sametha", "Rangasthalam", "Pushpa: The Rise"
+      ],
+      medium: [
+        "Vakeel Saab", "Acharya", "Waltair Veerayya", "Veera Simha Reddy",
+        "Bheemla Nayak", "Sarkaru Vaari Paata", "Sita Ramam", "Major",
+        "Karthikeya 2", "Virupaksha", "Mangalavaaram", "Hi Nanna",
+        "Guntur Kaaram", "Eagle", "Hanu-Man", "Ooru Peru Bhairavakona",
+        "Kalki 2898 AD", "Devara Part 1", "Salaar Part 1", "Animal",
+        "Game Changer", "Pushpa 2", "RRR", "Baahubali",
+        "Baahubali 2", "Sye", "Magadheera", "Eega", "Jersey",
+        "Arjun Reddy", "Geetha Govindam", "Ala Vaikunthapurramuloo",
+        "Kshanam", "Evade Subramanyam", "Pelli Choopulu", "Ee Nagaraniki Emaindi",
+        "Agent Sai Srinivasa Athreya", "Mathu Vadalara", "Jathi Ratnalu",
+        "Palasa 1978", "Care of Kancharapalem", "C/o Kancharapalem"
+      ],
+      hard: [
+        "Mangalavaaram", "Virupaksha", "Karthikeya 2", "Hanu-Man",
+        "Ooru Peru Bhairavakona", "Sita Ramam", "Major", "Hi Nanna",
+        "Guntur Kaaram", "Eagle", "Game Changer", "Pushpa 2",
+        "Devara Part 1", "Salaar Part 1", "Kalki 2898 AD", "Animal",
+        "Vakeel Saab", "Acharya", "Waltair Veerayya", "Veera Simha Reddy",
+        "Bheemla Nayak", "Sarkaru Vaari Paata", "RRR", "Baahubali",
+        "Baahubali 2", "Sye", "Magadheera", "Eega", "Jersey",
+        "Arjun Reddy", "Geetha Govindam", "Ala Vaikunthapurramuloo",
+        "Kshanam", "Evade Subramanyam", "Pelli Choopulu",
+        "Ee Nagaraniki Emaindi", "Agent Sai Srinivasa Athreya",
+        "Mathu Vadalara", "Jathi Ratnalu", "Palasa 1978",
+        "Care of Kancharapalem"
+      ],
+      expert: [
+        "C/o Kancharapalem", "Palasa 1978", "Mathu Vadalara",
+        "Agent Sai Srinivasa Athreya", "Jathi Ratnalu", "Ee Nagaraniki Emaindi",
+        "Pelli Choopulu", "Evade Subramanyam", "Kshanam", "Jersey",
+        "Arjun Reddy", "Geetha Govindam", "Ala Vaikunthapurramuloo",
+        "Sye", "Magadheera", "Eega", "1 Nenokkadine", "Chatrapathi",
+        "Vikramarkudu", "Aravinda Sametha", "Rangasthalam",
+        "Pushpa: The Rise", "Pushpa 2", "RRR", "Baahubali",
+        "Baahubali 2", "Kalki 2898 AD", "Devara Part 1", "Salaar Part 1",
+        "Animal", "Game Changer", "Guntur Kaaram", "Eagle",
+        "Hi Nanna", "Sita Ramam", "Major", "Karthikeya 2",
+        "Virupaksha", "Mangalavaaram", "Hanu-Man", "Ooru Peru Bhairavakona"
+      ],
+    },
+  },
+
+  /* ================= NEW: HOLLYWOOD MOVIES ================= */
+  hollywood: {
+    id: 'hollywood', name: 'Hollywood Movies', icon: '🎞️', tagline: 'Hollywood Blockbusters',
+    hint: 'A popular Hollywood movie, character or actor',
+    tiers: {
+      easy: [
+        "Titanic", "Avatar", "Avengers: Endgame", "Avengers: Infinity War",
+        "The Avengers", "Iron Man", "Spider-Man", "Batman", "Superman",
+        "Joker", "The Dark Knight", "Inception", "Interstellar",
+        "The Matrix", "Jurassic Park", "Star Wars", "Harry Potter",
+        "Lord of the Rings", "Fast & Furious", "Mission: Impossible",
+        "Pirates of the Caribbean", "Transformers", "Terminator",
+        "Rocky", "The Godfather", "Forrest Gump", "Gladiator",
+        "The Lion King", "Frozen", "Toy Story", "Finding Nemo"
+      ],
+      medium: [
+        "Avengers: Age of Ultron", "Spider-Man: No Way Home",
+        "Spider-Man: Homecoming", "Spider-Man: Far From Home",
+        "The Amazing Spider-Man", "Doctor Strange", "Thor: Ragnarok",
+        "Black Panther", "Captain America: Civil War", "Captain Marvel",
+        "Guardians of the Galaxy", "Ant-Man", "Deadpool", "Wolverine",
+        "X-Men", "Logan", "The Batman", "Batman Begins", "The Dark Knight Rises",
+        "Man of Steel", "Wonder Woman", "Aquaman", "The Flash",
+        "Dune", "Dune: Part Two", "Oppenheimer", "Barbie",
+        "The Wolf of Wall Street", "Shutter Island", "Django Unchained",
+        "Pulp Fiction", "Fight Club", "The Shawshank Redemption",
+        "The Green Mile", "The Prestige", "Memento", "Tenet",
+        "John Wick", "Mad Max: Fury Road", "The Revenant",
+        "Top Gun: Maverick", "Mission: Impossible – Fallout",
+        "The Notebook", "La La Land", "The Greatest Showman"
+      ],
+      hard: [
+        "The Dark Knight", "Inception", "Interstellar", "Tenet",
+        "Memento", "The Prestige", "Dunkirk", "Oppenheimer",
+        "The Matrix", "The Matrix Reloaded", "The Matrix Revolutions",
+        "Gladiator", "The Gladiator II", "Saving Private Ryan",
+        "Schindler's List", "The Pianist", "The Revenant",
+        "Once Upon a Time in Hollywood", "Inglourious Basterds",
+        "Django Unchained", "The Hateful Eight", "Kill Bill",
+        "Pulp Fiction", "Reservoir Dogs", "Fight Club",
+        "The Shawshank Redemption", "Forrest Gump", "The Godfather",
+        "The Godfather Part II", "Goodfellas", "Casino", "Scarface",
+        "The Departed", "The Wolf of Wall Street", "Shutter Island",
+        "Catch Me If You Can", "The Terminal", "The Truman Show",
+        "The Green Mile", "The Curious Case of Benjamin Button",
+        "The Social Network", "The Imitation Game", "The Theory of Everything",
+        "Bohemian Rhapsody", "Rocketman", "Whiplash", "La La Land",
+        "The Greatest Showman", "A Star Is Born", "The Notebook"
+      ],
+      expert: [
+        "Memento", "Tenet", "Dunkirk", "The Prestige",
+        "The Matrix Reloaded", "The Matrix Revolutions",
+        "The Godfather Part II", "Goodfellas", "Casino", "Scarface",
+        "The Departed", "The Irishman", "The Aviator", "The Revenant",
+        "Once Upon a Time in Hollywood", "Inglourious Basterds",
+        "The Hateful Eight", "Kill Bill", "Reservoir Dogs",
+        "The Truman Show", "The Curious Case of Benjamin Button",
+        "The Social Network", "The Imitation Game",
+        "The Theory of Everything", "Bohemian Rhapsody", "Rocketman",
+        "Whiplash", "A Star Is Born", "The Notebook",
+        "The Shawshank Redemption", "The Green Mile", "Forrest Gump",
+        "Saving Private Ryan", "Schindler's List", "The Pianist",
+        "Gladiator II", "Dune: Part Two", "Oppenheimer", "Barbie",
+        "Top Gun: Maverick", "Mad Max: Fury Road", "John Wick",
+        "Mission: Impossible – Fallout", "Deadpool & Wolverine",
+        "Spider-Man: Across the Spider-Verse"
+      ],
+    },
+  },
 };
 
+/* GAME MODES */
 export const GAME_MODES = [
   { id: 'classic', name: 'Classic', icon: '🕵️', desc: 'One imposter hides among the crew.', imposters: 1, categories: 'pick' },
   { id: 'double', name: 'Double Imposter', icon: '👥', desc: 'Two imposters are hiding. Trust less.', imposters: 2, categories: 'pick' },
@@ -167,11 +398,16 @@ export const GAME_MODES = [
   { id: 'naruto', name: 'Naruto Only', icon: '🍥', desc: 'Only ninjas from the Naruto universe.', categories: 'fixed', fixed: 'naruto' },
   { id: 'cricket', name: 'Cricket Only', icon: '🏏', desc: 'Only cricket legends from around the world.', categories: 'fixed', fixed: 'cricket' },
   { id: 'tollywood', name: 'Tollywood Only', icon: '🎬', desc: 'Only stars and directors of Telugu cinema.', categories: 'fixed', fixed: 'tollywood' },
+  { id: 'bollywood', name: 'Bollywood Only', icon: '🎥', desc: 'Only stars and directors of Hindi cinema.', categories: 'fixed', fixed: 'bollywood' },
+  { id: 'panindia', name: 'Pan India Movies', icon: '🎬', desc: 'Only pan-Indian films, actors and directors.', categories: 'fixed', fixed: 'panindia' },
+  { id: 'tfi', name: 'TFI Movies', icon: '🌟', desc: 'Only Telugu Film Industry films and stars.', categories: 'fixed', fixed: 'tfi' },
+  { id: 'hollywood', name: 'Hollywood Movies', icon: '🎞️', desc: 'Only popular Hollywood films and stars.', categories: 'fixed', fixed: 'hollywood' },
   { id: 'custom', name: 'Custom Words', icon: '✍️', desc: 'Use your own list (up to 100 words).', categories: 'fixed', fixed: 'custom', custom: true },
   { id: 'expert', name: 'Expert Mode', icon: '🧠', desc: 'Obscure names, look-alike pairs, zero imposter hints.', difficulty: 'expert', hints: false, categories: 'pick' },
   { id: 'reverse', name: 'Reverse Imposter', icon: '🔄', desc: 'Only the insider knows the secret. Crew only know the category!', reverse: true, categories: 'pick' },
 ];
 
+/* SIMPLE DATABASE FOR ONLINE MODE */
 export const GAME_DATABASE = {
   naruto: {
     easy: ["Naruto Uzumaki","Sasuke Uchiha","Sakura Haruno","Kakashi Hatake","Hinata Hyuga","Gaara","Itachi Uchiha","Jiraiya","Tsunade","Orochimaru","Rock Lee","Might Guy","Shikamaru Nara","Neji Hyuga","Boruto Uzumaki","Sarada Uchiha"],
@@ -190,5 +426,29 @@ export const GAME_DATABASE = {
     medium: ["Nani","Vijay Deverakonda","Ravi Teja","Nagarjuna","Venkatesh","Chiranjeevi","Kajal Aggarwal","Tamannaah Bhatia","Sai Pallavi","Keerthy Suresh","Nayanthara","Sukumar","Trivikram Srinivas","Koratala Siva"],
     hard: ["Balakrishna","Naga Chaitanya","Akhil Akkineni","Varun Tej","Sai Dharam Tej","Sharwanand","Ram Pothineni","Nithiin","Gopichand","Anushka Shetty","Shriya Saran","Ramya Krishnan","Trisha Krishnan","Sandeep Reddy Vanga","Prashanth Neel","Sreeleela","Mrunal Thakur","Krithi Shetty"],
     expert: ["Jagapathi Babu","Srikanth","Rajendra Prasad","Brahmanandam","Sunil","Vennela Kishore","Ali","Prakash Raj","Murali Sharma","Boyapati Srinu","Puri Jagannadh","Vamshi Paidipally","Anil Ravipudi","Harish Shankar","Vivek Athreya","Nag Ashwin","Hanu Raghavapudi","Sekhar Kammula","Maruthi","Krish Jagarlamudi","Chandoo Mondeti","Sailesh Kolanu","Tharun Bhascker","Deva Katta","Srikanth Odela","Buchi Babu Sana"]
+  },
+  bollywood: {
+    easy: ["Shah Rukh Khan","Salman Khan","Aamir Khan","Amitabh Bachchan","Akshay Kumar","Ajay Devgn","Hrithik Roshan","Ranbir Kapoor","Deepika Padukone","Alia Bhatt","Priyanka Chopra","Katrina Kaif"],
+    medium: ["Ranveer Singh","Shahid Kapoor","Varun Dhawan","Saif Ali Khan","Abhishek Bachchan","John Abraham","Kartik Aaryan","Ayushmann Khurrana","Rajkummar Rao","Vicky Kaushal","Kareena Kapoor","Anushka Sharma"],
+    hard: ["Nawazuddin Siddiqui","Pankaj Tripathi","Manoj Bajpayee","Irrfan Khan","Kay Kay Menon","Vidya Balan","Kangana Ranaut","Taapsee Pannu","Bhumi Pednekar","Radhika Apte","Sobhita Dhulipala","Vijay Varma"],
+    expert: ["Pratik Gandhi","Abhishek Banerjee","Jaideep Ahlawat","Adarsh Gourav","Sanya Malhotra","Fatima Sana Shaikh","Ishaan Khatter","Rohit Saraf","Angad Bedi","Amit Sadh","Mukesh Tiwari","Ashutosh Rana"]
+  },
+  panindia: {
+    easy: ["Baahubali","RRR","KGF","Kantara","Pushpa","Salaar","Pathaan","Jawan","Animal","Devara","Kalki 2898 AD","Vikram"],
+    medium: ["Ponniyin Selvan","Leo","Jailer","Vettaiyan","Kanguva","Amaran","Rocketry","Soorarai Pottru","Asuran","Karnan","Maharaja","Manjummel Boys"],
+    hard: ["Vikrant Rona","Ugramm","Salaar Part 1","Bramayugam","2018","Nayattu","Minnal Murali","Malayankunju","Vada Chennai","Jai Bhim","Pariyerum Perumal","Karthi"],
+    expert: ["Kaithi","Thug Life","Vikram 2","Malaikottai Vaaliban","Barroz","Marco","Ayyappanum Koshiyum","Vikram Vedha","Ponniyin Selvan 2","Indian 2","Coolie","Amaran"]
+  },
+  tfi: {
+    easy: ["RRR","Baahubali","Baahubali 2","Pushpa","Pushpa 2","Kalki 2898 AD","Salaar Part 1","Devara Part 1","Animal","Arjun Reddy","Geetha Govindam","Ala Vaikunthapurramuloo"],
+    medium: ["Jersey","Kshanam","Eega","Magadheera","Sye","1 Nenokkadine","Chatrapathi","Vikramarkudu","Aravinda Sametha","Rangasthalam","Pushpa: The Rise","Vakeel Saab"],
+    hard: ["Acharya","Waltair Veerayya","Veera Simha Reddy","Bheemla Nayak","Sarkaru Vaari Paata","Sita Ramam","Major","Karthikeya 2","Virupaksha","Mangalavaaram","Hi Nanna","Hanu-Man"],
+    expert: ["Ooru Peru Bhairavakona","Eagle","Guntur Kaaram","Game Changer","Pelli Choopulu","Evade Subramanyam","Mathu Vadalara","Jathi Ratnalu","Palasa 1978","Care of Kancharapalem","Agent Sai Srinivasa Athreya","Ee Nagaraniki Emaindi"]
+  },
+  hollywood: {
+    easy: ["Titanic","Avatar","Avengers: Endgame","Avengers: Infinity War","The Avengers","Iron Man","Spider-Man","Batman","Superman","Joker","The Dark Knight","Inception"],
+    medium: ["Interstellar","The Matrix","Jurassic Park","Star Wars","Harry Potter","Lord of the Rings","Fast & Furious","Mission: Impossible","Pirates of the Caribbean","Transformers","Terminator","The Godfather"],
+    hard: ["Forrest Gump","Gladiator","The Lion King","Frozen","Toy Story","Finding Nemo","Dune","Oppenheimer","Barbie","The Wolf of Wall Street","Shutter Island","Django Unchained"],
+    expert: ["Pulp Fiction","Fight Club","The Shawshank Redemption","The Green Mile","The Prestige","Memento","Tenet","John Wick","Mad Max: Fury Road","Top Gun: Maverick","La La Land","The Greatest Showman"]
   }
 };
