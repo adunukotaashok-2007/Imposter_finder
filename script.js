@@ -1,7 +1,7 @@
 /* =====================================================================
    IMPOSTER ARENA — GAME ENGINE & UI
    Offline 1-phone + Online multi-phone (PeerJS) + Custom Words
-   + Online multi-round (no final guess) + client role sync fix
+   + Online multi-round (no final guess) + vote sync fix
    ===================================================================== */
 import {
   CATEGORIES, DIFFICULTIES, GAME_MODES, GAME_DATABASE,
@@ -188,9 +188,7 @@ function runLoader() {
   }, 80);
 }
 
-/* =====================================================================
-   HOME
-   ===================================================================== */
+/* HOME */
 function renderHome() {
   const total = CAT_IDS.reduce((s, id) => s + allNames(id).length, 0) + customWords.length;
   $('#hero-meta').textContent = `${total} names · 3 arenas + custom · ${GAME_MODES.length} modes · 100% free`;
@@ -256,9 +254,7 @@ function resetScores() {
   toast('🧹 Scores reset');
 }
 
-/* =====================================================================
-   CUSTOM WORDS
-   ===================================================================== */
+/* CUSTOM WORDS */
 function renderCustomWordsUI() {
   const i1 = $('#custom-words-input'); const c1 = $('#custom-count');
   if (i1 && document.activeElement !== i1) i1.value = customWords.join('\n');
@@ -282,9 +278,7 @@ function clearCustomWords() {
   if (typeof renderOnlineSettings === 'function' && O && O.isHost) renderOnlineSettings();
 }
 
-/* =====================================================================
-   OFFLINE SETUP
-   ===================================================================== */
+/* OFFLINE SETUP */
 function renderSetup() { refreshSetup(); renderCustomWordsUI(); }
 function refreshSetup() { renderPlayers(); renderOptions(); }
 function renderPlayers() {
@@ -453,9 +447,7 @@ function startFromSetup() {
   startGame(buildConfig(names));
 }
 
-/* =====================================================================
-   OFFLINE ENGINE
-   ===================================================================== */
+/* OFFLINE ENGINE */
 let G = null;
 let timerId = null;
 function clearTimer() { clearTimeout(timerId); clearInterval(timerId); timerId = null; }
@@ -1156,12 +1148,26 @@ function handleOnlineHostMessage(data) {
   } else if (data.type === 'discussion') {
     startOnlineDiscussion(data.players, data.timer);
   } else if (data.type === 'voteStart') {
-    showOnlineVote(data.alive, data.tied);
+    const list = normalizeVoteList(data.alive, data.players, data.tied);
+    showOnlineVote(list, data.tied);
   } else if (data.type === 'result') {
     showOnlineResult(data);
   } else if (data.type === 'gameEnd') {
     showOnlineGameEnd(data);
   }
+}
+
+/* Normalizes voteStart payloads from old/new host versions */
+function normalizeVoteList(alive, players, tied) {
+  if (Array.isArray(alive) && alive.length) {
+    return alive.map((item, idx) =>
+      typeof item === 'string' ? { name: item, i: idx } : { name: item.name, i: item.i ?? idx }
+    );
+  }
+  if (Array.isArray(players) && players.length) {
+    return players.map((name, idx) => ({ name, i: idx }));
+  }
+  return [];
 }
 
 function showOnlineRole(role, secret, cat) {
@@ -1223,7 +1229,6 @@ function onlineStart() {
     }
   }
 
-  // Send role to every client — use p.conn or fallback O.conns[i-1]
   O.players.forEach((p, i) => {
     if (i === 0) return;
     const msg = { type: 'role', role: p.role, cat };
@@ -1285,22 +1290,26 @@ function onlineStartVote() {
   O.votes = {}; O.voteCount = 0;
   O.tieRevote = false; O.tied = null;
   const alive = getAliveList();
-  broadcastOnline({ type: 'voteStart', alive, tied: null });
+  const players = alive.map((x) => x.name);
+  broadcastOnline({ type: 'voteStart', alive, players, tied: null });
   showOnlineVote(alive, null);
   Sound.play('alarm');
 }
 
-function showOnlineVote(alive, tied) {
+function showOnlineVote(aliveInput, tiedInput) {
   $('#online-discuss').style.display = 'none';
   $('#online-vote').style.display = '';
   O.hasVoted = false;
+  const tied = Array.isArray(tiedInput) && tiedInput.length ? [...tiedInput] : null;
   O.tieRevote = !!tied;
-  O.tied = tied ? [...tied] : null;
+  O.tied = tied;
+
+  const list = normalizeVoteList(aliveInput, null, tied);
   const grid = $('#online-vote-grid');
   grid.innerHTML = '';
   const myIdx = O.myIndex;
 
-  alive.forEach((item) => {
+  list.forEach((item) => {
     const i = item.i;
     const n = item.name;
     if (i === myIdx) return;
@@ -1347,8 +1356,9 @@ function tallyOnlineVotes() {
     O.tieRevote = true; O.tied = [...tied];
     O.votes = {}; O.voteCount = 0;
     const alive = getAliveList();
+    const players = alive.map((x) => x.name);
     const tiedNames = O.players.filter((p, i) => p.alive && tied.includes(i)).map((p) => p.name);
-    broadcastOnline({ type: 'voteStart', alive, tied });
+    broadcastOnline({ type: 'voteStart', alive, players, tied });
     showOnlineVote(alive, tied);
     toast(`🤝 Tie! Revote between ${tiedNames.join(' & ')}`);
     return;
@@ -1356,15 +1366,15 @@ function tallyOnlineVotes() {
   if (tied.length > 1 && O.tieRevote) {
     toast('🎲 Still tied. Fate decides.');
   }
-  const suspected = tied[rand(tied.length)];
+  const suspected = tied.length ? tied[rand(tied.length)] : alivePlayers[0]?.i;
   const isImp = O.imposters.includes(suspected);
   O.caughtIndex = suspected;
-  O.players[suspected].alive = false;
+  if (O.players[suspected]) O.players[suspected].alive = false;
   O.eliminated.push(suspected);
 
   Object.entries(O.votes).forEach(([vid, tid]) => {
     const vi = parseInt(vid);
-    if (O.players[vi] && O.players[vi].role === 'crew' && O.players[parseInt(tid)].role === 'imposter') {
+    if (O.players[vi] && O.players[vi].role === 'crew' && O.players[parseInt(tid)] && O.players[parseInt(tid)].role === 'imposter') {
       O.players[vi].points += POINTS.correctVote;
       O.players[vi].correct++;
     }
@@ -1481,9 +1491,7 @@ function onlineLeave() {
   setTheme('default');
 }
 
-/* =====================================================================
-   CONFETTI
-   ===================================================================== */
+/* CONFETTI */
 const cv = $('#confetti');
 const cx = cv.getContext('2d');
 let confettiParts = [];
@@ -1514,9 +1522,7 @@ function drawConfetti() {
   else { confettiRAF = null; cx.clearRect(0, 0, cv.width, cv.height); }
 }
 
-/* =====================================================================
-   ACTIONS & EVENTS
-   ===================================================================== */
+/* ACTIONS & EVENTS */
 const actions = {
   'toggle-sound': toggleSound, 'open-howto': openHowTo, 'close-howto': closeHowTo,
   'reset-scores': resetScores, 'add-player': addPlayer, 'shuffle-names': shuffleNames,
