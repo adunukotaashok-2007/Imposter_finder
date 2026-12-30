@@ -3,14 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
-    <meta name="description" content="IMPOSTER ARENA — Trust nobody. Find the imposter! A free, no-login party game featuring Naruto, Cricket and Tollywood." />
+    <meta name="description" content="IMPOSTER ARENA — Trust nobody. Find the imposter! A free, no-login party game featuring Naruto, Cricket, Tollywood, Bollywood, Pan India, TFI, Hollywood and Custom Words." />
     <meta name="theme-color" content="#07040f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Imposter Arena · Trust Nobody. Find the Imposter!</title>
+    <link rel="manifest" href="./manifest.json" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./style.css" />
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
   </head>
   <body data-theme="default">
 
@@ -47,6 +52,7 @@
         <button class="nav-btn" data-go="online" data-nav="online"><span>🌐</span> Phones</button>
         <button class="nav-btn" data-action="open-howto"><span>📖</span> How to Play</button>
       </nav>
+      <button id="btn-fullscreen" class="sound-btn" data-action="toggle-fullscreen" title="Full screen" aria-label="Full screen">⛶</button>
       <button id="btn-sound" class="sound-btn" data-action="toggle-sound" title="Sound on/off" aria-label="Toggle sound">🔊</button>
     </header>
 
@@ -55,7 +61,7 @@
       <!-- HOME -->
       <section class="screen" data-screen="home" id="screen-home">
         <section class="hero">
-          <p class="kicker">🥷 Naruto · 🏏 Cricket · 🎬 Tollywood · ✍️ Custom</p>
+          <p class="kicker">🥷 Naruto · 🏏 Cricket · 🎬 Tollywood · 🎥 Bollywood · 🌟 TFI · 🎞️ Hollywood</p>
           <h1 class="title"><span>IMPOSTER</span> <span class="accent">ARENA</span></h1>
           <p class="tagline">TRUST NOBODY. FIND THE IMPOSTER!</p>
           <div class="hero-actions">
@@ -140,13 +146,13 @@
               <h2>✍️ Custom Words <span id="custom-count" class="badge">0/100</span></h2>
               <button class="btn btn-ghost small" data-action="custom-clear">Clear</button>
             </div>
-            <textarea id="custom-words-input" class="input" rows="4"
-              placeholder="Type or paste up to 100 words — one per line or comma separated. Example:&#10;Iron Man&#10;Batman&#10;Spiderman"
-              style="width:100%;resize:vertical;min-height:110px;margin-top:6px"></textarea>
+            <textarea id="custom-words-input" class="input" rows="3"
+              placeholder="Type or paste up to 100 words — one per line or comma separated."
+              style="width:100%;resize:vertical;min-height:80px;margin-top:4px"></textarea>
             <div class="btn-row">
               <button class="btn btn-ghost small" data-action="custom-save">💾 Save list</button>
             </div>
-            <p class="hint-text">Max <b>100</b> words. Commas, new lines or semicolons all work. Use it with the <b>✍️ Custom Words</b> mode.</p>
+            <p class="hint-text">Max <b>100</b> words. Commas, new lines or semicolons all work. Use with the <b>✍️ Custom Words</b> mode.</p>
           </div>
         </div>
 
@@ -164,14 +170,14 @@
         <div class="setup-head">
           <p class="kicker">Multi-phone · PeerJS Room</p>
           <h1 class="page-title">Play on <span class="accent">Phones</span></h1>
-          <p class="muted">One phone hosts. Friends join with the 4-letter room code.</p>
+          <p class="muted">One phone hosts. Friends scan the QR or enter the 4-letter room code.</p>
         </div>
 
         <div id="online-entry" class="setup-grid">
           <div class="glass card">
             <div class="card-head"><h2>👑 Host a Room</h2></div>
-            <p class="muted small">You will pick the arena, mode and settings for everyone.</p>
-            <input id="host-name" class="input" maxlength="16" placeholder="Your name (host)" autocomplete="off" style="margin:8px 0" />
+            <p class="muted small">You control the game from this phone.</p>
+            <input id="host-name" class="input" maxlength="16" placeholder="Your name (host)" autocomplete="off" style="margin:6px 0" />
             <div class="btn-row">
               <button class="btn btn-primary glow" data-action="online-create">➕ Create Room</button>
             </div>
@@ -180,8 +186,8 @@
             <div class="card-head"><h2>🙋 Join a Room</h2></div>
             <label class="hint-text" for="join-code">Room code</label>
             <input id="join-code" class="input" maxlength="4" placeholder="K7QP" autocomplete="off"
-                   style="text-transform:uppercase;text-align:center;letter-spacing:0.35em;font-weight:800;margin:8px 0" />
-            <input id="join-name" class="input" maxlength="16" placeholder="Your name" autocomplete="off" style="margin-bottom:10px" />
+                   style="text-transform:uppercase;text-align:center;letter-spacing:0.35em;font-weight:800;margin:6px 0" />
+            <input id="join-name" class="input" maxlength="16" placeholder="Your name" autocomplete="off" style="margin-bottom:8px" />
             <div class="btn-row">
               <button class="btn btn-ghost glow" data-action="online-join">🔑 Join Room</button>
             </div>
@@ -190,31 +196,34 @@
         </div>
 
         <div id="online-lobby" style="display:none">
-          <div class="glass card" style="text-align:center;margin-top:20px">
+          <div class="glass card" style="text-align:center;margin-top:10px">
             <p class="kicker">Room code — share this with friends</p>
             <div id="room-code-display" class="player-name-big" style="letter-spacing:0.35em">----</div>
-            <p class="muted small">Everyone opens this same website on their phone and joins with this code.</p>
-            <div class="btn-row"><button class="btn btn-ghost small" data-action="online-copy">📋 Copy code</button></div>
+            <div id="qr-box" class="qr-box">
+              <canvas id="room-qr"></canvas>
+              <img id="room-qr-img" style="display:none" alt="Scan to join" />
+            </div>
+            <p class="muted small">Scan with Google Lens or Camera to join automatically, or enter the code above.</p>
+            <div class="btn-row"><button class="btn btn-ghost small" data-action="online-copy">📋 Copy join link</button></div>
           </div>
 
-          <div class="glass card" style="margin-top:16px">
+          <div class="glass card" style="margin-top:10px">
             <div class="card-head"><h2>👥 Players in room <span id="online-count" class="badge">0</span></h2></div>
             <div id="online-players" class="chip-row"></div>
           </div>
 
-          <div class="glass card" id="online-host-settings" style="margin-top:16px">
+          <div class="glass card" id="online-host-settings" style="margin-top:10px">
             <div class="card-head"><h2>🎮 Room settings (host only)</h2></div>
             <div id="online-settings"></div>
-            <!-- Custom Words (online host) -->
             <div class="card-head sep"><h2>✍️ Custom Words <span id="online-custom-count" class="badge">0/100</span></h2></div>
-            <textarea id="online-custom-words" class="input" rows="3"
+            <textarea id="online-custom-words" class="input" rows="2"
               placeholder="Type or paste up to 100 words — one per line or comma separated."
-              style="width:100%;resize:vertical;min-height:90px"></textarea>
+              style="width:100%;resize:vertical;min-height:64px"></textarea>
             <div class="btn-row" style="justify-content:flex-start">
               <button class="btn btn-ghost small" data-action="online-custom-save">💾 Save list</button>
               <button class="btn btn-ghost small" data-action="online-custom-clear">Clear</button>
             </div>
-            <p class="hint-text">Max <b>100</b> words. Used when host picks the <b>✍️ Custom Words</b> category.</p>
+            <p class="hint-text">Max <b>100</b> words. Used when host picks the <b>✍️ Custom</b> category.</p>
           </div>
 
           <div class="setup-footer glass">
@@ -228,7 +237,7 @@
 
         <!-- Online role reveal -->
         <div id="online-role" style="display:none">
-          <div class="glass card" style="text-align:center;margin-top:20px">
+          <div class="glass card" style="text-align:center;margin-top:10px">
             <p class="kicker">Your role — only YOU can see this</p>
             <div id="online-role-box" class="player-name-big"></div>
             <p class="muted small" id="online-role-note"></p>
@@ -240,8 +249,8 @@
 
         <!-- Online discussion -->
         <div id="online-discuss" style="display:none">
-          <div class="glass card" style="text-align:center;margin-top:20px">
-            <p class="kicker">Discussion</p>
+          <div class="glass card" style="text-align:center;margin-top:10px">
+            <p class="kicker" id="online-disc-round">Discussion</p>
             <h2>💬 Argue it out!</h2>
             <div class="timer-ring" id="online-ring">
               <div class="timer-inner">
@@ -259,8 +268,8 @@
 
         <!-- Online vote -->
         <div id="online-vote" style="display:none">
-          <div class="glass card" style="margin-top:20px">
-            <p class="kicker">Secret ballot</p>
+          <div class="glass card" style="margin-top:10px">
+            <p class="kicker" id="online-vote-kicker">Secret ballot</p>
             <h2 class="center">Who is the imposter?</h2>
             <div id="online-vote-grid" class="vote-grid"></div>
             <p class="muted small" id="online-vote-progress"></p>
@@ -269,20 +278,10 @@
 
         <!-- Online result -->
         <div id="online-result" style="display:none">
-          <div class="glass card" style="text-align:center;margin-top:20px">
+          <div class="glass card" style="text-align:center;margin-top:10px">
             <h2 id="online-res-title" class="page-title small-title"></h2>
-            <div id="online-res-body" class="muted" style="margin:10px 0"></div>
-            <div id="online-guess-box" style="display:none">
-              <p class="muted small">You were caught! Guess the secret name to steal victory.</p>
-              <input id="online-guess-input" class="input big" maxlength="40" placeholder="Type the name…" autocomplete="off" />
-              <div class="btn-row">
-                <button class="btn btn-primary glow" data-action="online-guess">🎯 Submit Guess</button>
-              </div>
-            </div>
-            <div class="btn-row" id="online-res-actions" style="display:none">
-              <button class="btn btn-primary glow" id="online-rematch-btn" data-action="online-rematch">🔁 Rematch</button>
-              <button class="btn btn-ghost" data-action="online-leave">🏠 Home</button>
-            </div>
+            <div id="online-res-body" class="muted" style="margin:8px 0"></div>
+            <div class="btn-row" id="online-res-actions" style="display:none"></div>
             <p class="muted small" id="online-res-wait" style="display:none">Waiting for host…</p>
           </div>
         </div>
@@ -302,12 +301,12 @@
         <h2 class="page-title small-title">How to <span class="accent">Play</span></h2>
         <ol class="steps">
           <li><b>1 Phone (offline):</b> pass the phone around. 3–15 players, choose a mode, category, difficulty and imposter count.</li>
-          <li><b>Phones (online):</b> host creates a room; friends join with the 4-letter code. Each phone gets its own private role and votes.</li>
-          <li><b>Custom Words:</b> enter up to 100 of your own words in the custom panel and pick the <b>✍️ Custom Words</b> mode.</li>
-          <li><b>Private reveal.</b> Hold the card to peek at your role, then release to hide it. Crew see the secret; imposters only get a hint.</li>
-          <li><b>Clue round.</b> Each player gives ONE clue without saying the name.</li>
-          <li><b>Discussion + secret vote.</b> Ties → revote → fate.</li>
-          <li><b>Verdict.</b> A caught imposter gets one final chance to guess the secret person.</li>
+          <li><b>Phones (online):</b> host creates a room and shows QR/code; friends scan the QR with Google Lens/Camera to join.</li>
+          <li><b>Custom Words:</b> enter up to 100 of your own words and pick the <b>✍️ Custom Words</b> mode/category.</li>
+          <li><b>Private reveal:</b> each player sees only their own role. Hold the card to peek, release to hide.</li>
+          <li><b>Clue + Discussion:</b> give one clue without saying the secret name, then argue before the timer ends.</li>
+          <li><b>Secret vote:</b> every alive player votes on their own phone. Ties trigger a revote, then fate decides.</li>
+          <li><b>Verdict:</b> no final guess in online mode — caught imposter is simply out; game continues until crew or imposters win.</li>
         </ol>
         <h3 class="sub-title">🏅 Scoring (1-phone)</h3>
         <ul class="score-list">
